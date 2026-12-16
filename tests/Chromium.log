@@ -1,0 +1,183 @@
+F Einstempeln
+F Scanner nehmen
+F Schlüssel nehmen
+F Tour übernehmen · Tab zum Planen
+F Lindenweg 12 · NS10100 nehmen
+F Hecktüren öffnen
+F Lindenweg 12 ins Regal legen
+F Bergweg 9 · NS10107 nehmen
+F Bergweg 9 ins Regal legen
+F Gartenstraße 14 · NS10106 nehmen
+F Gartenstraße 14 ins Regal legen
+F Hafenweg 3 · NS10105 nehmen
+F Hafenweg 3 ins Regal legen
+F Parkring 18 · NS10104 nehmen
+F Parkring 18 ins Regal legen
+F Marktstraße 7 · NS10103 nehmen
+F Marktstraße 7 ins Regal legen
+F Lindenweg 12a · NS10102 nehmen
+F Lindenweg 12a ins Regal legen
+F Lindenweg 12 · NS10101 nehmen
+F Lindenweg 12 ins Regal legen
+F Umräumen · Lindenweg 12 zurück aufs Band
+F Umräumen · Lindenweg 12a zurück aufs Band
+F Umräumen · Marktstraße 7 zurück aufs Band
+F Umräumen · Parkring 18 zurück aufs Band
+F Umräumen · Hafenweg 3 zurück aufs Band
+F Umräumen · Gartenstraße 14 zurück aufs Band
+F Umräumen · Bergweg 9 zurück aufs Band
+F Umräumen · Lindenweg 12 zurück aufs Band
+F Bergweg 9 · NS10107 nehmen
+F Bergweg 9 ins Regal legen
+F Gartenstraße 14 · NS10106 nehmen
+F Gartenstraße 14 ins Regal legen
+F Hafenweg 3 · NS10105 nehmen
+F Hafenweg 3 ins Regal legen
+F Parkring 18 · NS10104 nehmen
+F Parkring 18 ins Regal legen
+F Marktstraße 7 · NS10103 nehmen
+F Marktstraße 7 ins Regal legen
+F Lindenweg 12a · NS10102 nehmen
+F Lindenweg 12a ins Regal legen
+F Lindenweg 12 · NS10101 nehmen
+F Lindenweg 12 ins Regal legen
+F Lindenweg 12 · NS10100 nehmen
+F Lindenweg 12 ins Regal legen
+F Regal sichern
+F Hecktüren schließen
+F Einsteigen und Tour starten
+Halt -23.800245098039127 -24
+F Aussteigen
+F Hecktüren öffnen
+F Regal entriegeln
+Umschalt Scanner öffnen
+Klick Barcode prüfen
+F Lindenweg 12 · NS10100 greifen
+Umschalt Scanner öffnen
+Klick Barcode NS10100 scannen
+F M. Sommer · klingeln
+Umschalt Scanner öffnen
+Klick Zur Unterschrift hinhalten
+F Lindenweg 12 · NS10101 greifen
+Umschalt Scanner öffnen
+Klick Barcode NS10101 scannen
+F M. Sommer · klingeln
+Umschalt Scanner öffnen
+Klick Zur Unterschrift hinhalten
+F Regal sichern
+F Hecktüren schließen
+F An Fahrertür einsteigen
+Halt -42.342239848695236 -42
+F Aussteigen
+F Hecktüren öffnen
+F Regal entriegeln
+F Lindenweg 12a · NS10102 greifen
+Umschalt Scanner öffnen
+Klick Barcode NS10102 scannen
+F K. Wolf · klingeln
+F Genehmigte Ablage im Carport
+Umschalt Scanner öffnen
+Klick Carport fotografieren
+F Regal sichern
+F Hecktüren schließen
+F An Fahrertür einsteigen
+Halt -61.56536910039593 -62
+F Aussteigen
+F Hecktüren öffnen
+F Regal entriegeln
+F Marktstraße 7 · NS10103 greifen
+Umschalt Scanner öffnen
+Klick Barcode NS10103 scannen
+F J. Stein · klingeln
+F Bei Frau Roth klingeln
+Umschalt Scanner öffnen
+Klick Frau Roth unterschreiben lassen
+F Karte einwerfen · Frau Roth
+F Regal sichern
+F Hecktüren schließen
+F An Fahrertür einsteigen
+Halt -82.92130130378575 -84
+F Aussteigen
+F Hecktüren öffnen
+F Regal entriegeln
+F Parkring 18 · NS10104 greifen
+Umschalt Scanner öffnen
+Klick Barcode NS10104 scannen
+F Treppensackkarre nehmen · Aufzug defekt
+F T. Özdemir · klingeln
+Umschalt Scanner öffnen
+Klick Zur Unterschrift hinhalten
+F Regal sichern
+F Hecktüren schließen
+F An Fahrertür einsteigen
+Halt -105.12394447559186 -106
+F Aussteigen
+F Hecktüren öffnen
+F Regal entriegeln
+F Hafenweg 3 · NS10105 greifen
+Umschalt Scanner öffnen
+Klick Barcode NS10105 scannen
+F O. Brandt · klingeln
+Umschalt Scanner öffnen
+Klick Ausweis abgelaufen · Annahme verweigern
+F Für Fach einladen
+F Regal sichern
+F Hecktüren schließen
+F An Fahrertür einsteigen
+Halt -126.72792001076 -128
+F Aussteigen
+F Hecktüren öffnen
+F Regal entriegeln
+F Gartenstraße 14 · NS10106 greifen
+Umschalt Scanner öffnen
+Klick Barcode NS10106 scannen
+F A. Kern · klingeln
+Umschalt Scanner öffnen
+Klick 42 € Zahlungseingang bestätigen
+Klick Zur Unterschrift hinhalten
+Umschalt Scanner öffnen
+Klick Retoure scannen · Beleg ausstellen
+F Retoure einladen
+F Regal sichern
+F Hecktüren schließen
+F An Fahrertür einsteigen
+Halt -149.262210281893 -150
+F Aussteigen
+F Hecktüren öffnen
+F Regal entriegeln
+F Bergweg 9 · NS10107 greifen
+Umschalt Scanner öffnen
+Klick Barcode NS10107 scannen
+F P. Hahn · klingeln
+F Karte einwerfen · Packstation
+F Für Fach einladen
+F Regal sichern
+F Hecktüren schließen
+F An Fahrertür einsteigen
+Halt -172.81054361522627 -174
+F Aussteigen
+F Hecktüren öffnen
+F Regal entriegeln
+F Hafenweg 3 · NS10105 greifen
+Umschalt Scanner öffnen
+Klick Sicherheitsfach 03 · scannen und einlegen
+F Fach 03 schließen und bestätigen
+F Bergweg 9 · NS10107 greifen
+Umschalt Scanner öffnen
+Klick Abholfach 04 · scannen und einlegen
+F Fach 04 schließen und bestätigen
+F Regal sichern
+F Hecktüren schließen
+F An Fahrertür einsteigen
+Halt -0.7855436152271745 0
+F Aussteigen
+F Retoure und 42 € abgeben
+F Scanner und Schlüssel abgeben
+F Ausstempeln
+[
+  [ 'Grundlohn', 80 ],
+  [ 'Zugestellt · 7', 21 ],
+  [ 'NS10100 pünktlich', 8 ],
+  [ 'Überstunden', 0 ]
+]
+PASS Neustadt 01
