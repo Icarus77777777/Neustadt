@@ -1,15 +1,18 @@
+import { sites } from './streets.js'
 export const stops = [
-  ['Depot Nord', 'Ausgabe', 'Betriebshof', 0],
-  ['Lindenweg 12', 'M. Sommer', 'Neubaugebiet', -24],
-  ['Lindenweg 12a', 'K. Wolf', 'Neubaugebiet', -42],
-  ['Marktstraße 7', 'J. Stein', 'Altstadt', -62],
-  ['Parkring 18', 'T. Özdemir', 'Plattenbausiedlung', -84],
-  ['Hafenweg 3', 'O. Brandt', 'Industriegebiet', -106],
-  ['Gartenstraße 14', 'A. Kern', 'Villenviertel', -128],
-  ['Bergweg 9', 'P. Hahn', 'Dorf', -150],
-  ['Packstation 01', 'Post', 'Innenstadt', -174],
-]
-export const addr = (p) => stops[p.n][0],
+  ['Depot Nord', 'Ausgabe', 'Betriebshof'],
+  ['Lindenweg 12', 'M. Sommer', 'Neubaugebiet'],
+  ['Lindenweg 12a', 'K. Wolf', 'Neubaugebiet'],
+  ['Marktstraße 7', 'J. Stein', 'Altstadt'],
+  ['Parkring 18', 'T. Özdemir', 'Plattenbausiedlung'],
+  ['Hafenweg 3', 'O. Brandt', 'Industriegebiet'],
+  ['Gartenstraße 14', 'A. Kern', 'Villenviertel'],
+  ['Bergweg 9', 'P. Hahn', 'Dorf'],
+  ['Packstation 01', 'Post', 'Innenstadt'],
+].map(([a, b, c], i) => [a, b, c, sites[i][1], sites[i][0]])
+export const numberAt = (i) => stops[i][0].match(/(?:^|\s)(\d+[a-z]?)$/i)?.[1] || ''
+export const addr = (p) =>
+    stops[p.n][0] + (numberAt(p.n) ? '' : ' · ohne Hausnummer, Klingel ' + stops[p.n][1]),
   onTime = (t) => Math.floor(t) <= 720
 export function adult(birth, today) {
   return Number(today.replaceAll('-', '')) - Number(birth.replaceAll('-', '')) >= 180000
@@ -52,6 +55,7 @@ export function shift(mode = 'Karriere', old = {}) {
     offlineUntil: mode === 'Technikausfall' ? 490 : 0,
     date: new Date(Date.UTC(2026, 3, day + 2)).toISOString().slice(0, 10),
     version: 1,
+    city: 2,
     mode,
     day,
     money: old.money || 0,
@@ -60,11 +64,11 @@ export function shift(mode = 'Karriere', old = {}) {
     time: mode === 'Nachtschicht' ? 1200 : mode === 'Express-Challenge' ? 702 : 480,
     parcels,
     phase: 0,
-    x: -3,
-    z: 4,
-    a: 0,
+    x: -13,
+    z: 1,
+    a: Math.PI,
     pitch: 0,
-    v: { x: 0, z: 0, a: 0, s: 0, park: true, fuel: 100 },
+    v: { kind: old.v?.kind || 'standard', x: 0, z: 0, a: 0, s: 0, park: true, fuel: 100 },
     rack: [],
     secured: false,
     doors: false,
@@ -80,6 +84,7 @@ export const current = (s) =>
 export const pending = (s) => s.parcels.find((p) => p.stage === 'Fach')
 export function move(s, p, loc) {
   if (loc === 'Hand' && hand(s)) throw Error('Hände belegt')
+  if (p.loc === 'Hand' || loc === 'Hand') s.turn = 0
   s.rack = s.rack.filter((id) => id !== p.id)
   if (loc === 'Regal') s.rack.push(p.id)
   p.loc = loc

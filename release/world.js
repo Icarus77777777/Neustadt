@@ -1,8 +1,13 @@
+import { printCode, readCode } from './scanner.js'
+import { traffic } from './traffic.js'
+import { town } from './town.js'
+import { depot } from './depot.js'
+import { sites } from './streets.js'
 import * as T from './three.js'
-import { stops, addr, hand } from './tour.js'
-import { road, inside, works } from './vehicle.js'
+import { stops, addr, hand, numberAt } from './tour.js'
+import { inside, works, spec } from './vehicle.js'
 export const scene = new T.Scene(),
-  cam = new T.PerspectiveCamera(72, 1, 0.035, 225),
+  cam = new T.PerspectiveCamera(72, 1, 0.06, 220),
   sun = new T.DirectionalLight(0xffefd4, 2.1),
   sky = new T.HemisphereLight(0xfffaff, 0xded6cc, 1.9)
 scene.add(sun, sky, cam)
@@ -48,9 +53,7 @@ export function sign(parent, x, y, z, w, h, str, bg = '#193549', fg = '#fff', a 
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(str, 256, cv.height * (barcode ? 0.23 : 0.53), 473)
-    if (barcode)
-      for (let i = 40; i < 470; i += 7)
-        ctx.fillRect(i, cv.height * 0.46, 1 + ((i * str.charCodeAt(i % str.length)) % 6), cv.height * 0.42)
+    if (barcode) printCode(ctx, str.split(' ').at(-1))
     let tx = new T.CanvasTexture(cv)
     tx.colorSpace = T.SRGBColorSpace
     tx.anisotropy = 4
@@ -60,6 +63,8 @@ export function sign(parent, x, y, z, w, h, str, bg = '#193549', fg = '#fff', a 
   let m = new T.Mesh(plane, mat)
   parent.add(m)
   m.position.set(x, y, z)
+  m.userData.text = str
+  if (barcode) m.userData.label = true
   m.scale.set(w, h, 1)
   m.rotation.y = a
   return m
@@ -70,15 +75,6 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 const lawn = 0x91c962,
   concrete = 0xd6d2c2
 box(scene, 0, -0.22, -88, 400, 0.35, 420, lawn)
-box(scene, 0, -0.08, (road.end + road.start) / 2, 18, 0.16, road.start - road.end, 0x596576)
-for (let z = 14; z > road.end; z -= 5) {
-  box(scene, -3, 0.01, z, 0.14, 0.018, 2, white)
-  for (let i of [-1, 1]) {
-    box(scene, i * 10, 0.025, z, 2, 0.07, 5, concrete)
-    box(scene, i * 8.6, 0.01, z, 0.12, 0.02, 5, white)
-    box(scene, i * 9, 0.045, z, 0.18, 0.1, 4.96, white)
-  }
-}
 function tree(x, z) {
   let h = 2 + rnd() * 1.4
   box(scene, x, h / 2, z, 0.45, h, 0.45, 0x956644, cyl)
@@ -98,18 +94,44 @@ function tree(x, z) {
 }
 for (let j = 0; j < 62; j++) {
   let z = 26 - rnd() * 240,
-    x = (rnd() > 0.5 ? 1 : -1) * (26 + rnd() * 65)
+    x = (rnd() > 0.5 ? 1 : -1) * (150 + rnd() * 25)
   box(scene, x, 0, z, 45, 10 + rnd() * 28, 52, 0x6da893, ball)
   box(scene, x, 17 + rnd() * 14, z, 18, 4, 9, white, ball)
 }
 let doors = [],
   people = [],
   colors = [0xfad190, 0xf6e7c7, 0x90d5cf, 0xffaa81, 0xd3dce7, 0x8dabbb, 0xffdfa6, 0xf5c49e, 0x77aba4]
-export function person(g) {
+export function person(g, index) {
   let b = group(g)
-  box(b, 0, 1.12, 0, 0.53, 0.69, 0.36, 0x097e83)
+  box(
+    b,
+    0,
+    1.12,
+    0,
+    0.53,
+    0.69,
+    0.36,
+    [0x097e83, 0x307e79, 0xb04047, 0x6478b0, 0x597241, 0x373f60, 0xb9613e, 0x34758c][index],
+  )
   box(b, 0, 1.64, 0, 0.47, 0.51, 0.45, 0xf2b586, ball)
-  box(b, 0, 1.83, -0.03, 0.51, 0.25, 0.49, 0x653d2e, ball)
+  box(
+    b,
+    0,
+    1.83,
+    -0.03,
+    0.51,
+    0.25,
+    0.49,
+    [ink, 0x653d2e, ink, 0xddddc9, 0x31271e, 0x754f37, 0x8e4828, ink][index],
+    ball,
+  )
+  for (let k of [-1, 1]) {
+    box(b, k * 0.03, 1.551, 0.209, 0.066, 0.013, 0.012, 0x863e2c).rotation.z = k * 0.22
+    box(b, k * 0.14, 0.065, 0.044, 0.216, 0.13, 0.35, 0x142232)
+    if (index === 3 || index === 5) box(b, k * 0.09, 1.65, 0.219, 0.156, 0.095, 0.025, ink)
+  }
+  box(b, 0, 1.37, 0.19, 0.17, 0.08, 0.04, white)
+  if (index === 3) box(b, 0, 1.95, -0.116, 0.31, 0.3, 0.31, 0xb9b4a7, ball)
   for (let i of [-1, 1]) {
     box(b, i * 0.09, 1.64, 0.211, 0.045, 0.045, 0.04, ink)
     box(b, i * 0.14, 0.42, 0, 0.2, 0.81, 0.26, ink)
@@ -118,123 +140,140 @@ export function person(g) {
   return b
 }
 export function height(x, z) {
-  return Math.abs(z + 84) < 1.6 ? Math.max(0, Math.min(1.6, (x - 8.9) * 0.5)) : 0
+  return Math.abs(z + 117) < 1.6 && x < -38 ? Math.max(0, Math.min(1.6, (x + 54 - 8.9) * 0.5)) : 0
 }
 const solids = []
 function solid(x, z, w, d) {
   solids.push([x, z, w / 2 + 0.24, d / 2 + 0.24])
 }
+const rails = [-7, -5, 1, 3, 5, 7]
+function cageAt(s, x, z) {
+  if (z < 7.7 || z > 17.15) return -1
+  return rails.findIndex((a, i) => Math.abs(a - x) < 1.02 && Math.abs(z - (s.cages?.[i] ?? 12)) < 1)
+}
+export function pushCage(s, z) {
+  const i = cageAt(s, s.x, z)
+  if (i < 0 || Math.abs(s.x - rails[i]) > 0.72 || hand(s) || s.cart) return false
+  const dz = z - s.z,
+    here = s.cages?.[i] ?? 12
+  if (Math.abs(s.z - here) < 0.95 || dz * (here - s.z) <= 0) return false
+  const target = here + dz
+  if (target < 8.85 || target > 16) return false
+  s.cages ??= rails.map(() => 12)
+  s.cages[i] = target
+  return true
+}
 export function free(s, x, z) {
-  if (s.detour && Math.abs(x) < 2.8 && Math.abs(z - works.z) < 1.25) return false
+  if (cageAt(s, x, z) >= 0) return false
+  if (s.detour && Math.abs(x) < 6.3 && Math.abs(z - works.z) < 1.25) return false
   if (
-    Math.abs(x) > 19 ||
-    z > 17 ||
-    z < road.end ||
+    x < -88 ||
+    x > 138 ||
+    z > 19 ||
+    z < -184 ||
+    (Math.abs(x - 63) < 0.31 && Math.abs(z - streetscape.entry.position.z) < 1.42) ||
+    (!s.gate && Math.abs(z - 3) < 0.32 && Math.abs(x) < 2.86) ||
     solids.some(([a, b, w, d]) => Math.abs(x - a) < w && Math.abs(z - b) < d)
   )
     return false
   let v = s.v,
-    dx = x - v.x,
-    dz = z - v.z,
+    dx = (x - v.x) / spec(v).scale,
+    dz = (z - v.z) / spec(v).scale,
     u = dx * Math.cos(v.a) - dz * Math.sin(v.a),
     t = dx * Math.sin(v.a) + dz * Math.cos(v.a)
-  return !inside(v, x, z) || (s.doors && !s.secured && Math.abs(u) < 0.61 && t > 0.08)
+  if (Math.abs(x + 43.5) < 1.86 && Math.abs(z + 117) < 1.6 && Math.abs(s.z + 117) >= 1.6 && x > -44.8)
+    return false
+  if (s.doors && Math.abs(Math.abs(u) - 1.21) < 0.21 && t > 2.42 && t < 3.51) return false
+  if (!inside(v, x, z)) return true
+  return s.doors && !s.secured && Math.abs(u) < 0.61 && t > 0.08
 }
-for (let i = 0; i < 9; i++) {
-  let [name, owner, area, z] = stops[i],
-    h = i === 4 ? 12 : i === 5 ? 5 : 6.5,
+const kit = { box, sign, group, scene, solid, tree, ink, white, yellow, red, glass, cyl, ball }
+const streetscape = town(kit)
+const hall = depot(kit)
+for (let i = 1; i < 8; i++) {
+  let [, owner, , z, X] = stops[i],
+    h = i === 4 ? 12 : i === 5 ? 5 : i === 3 ? 9.5 : i === 7 ? 3.7 : 6.5,
     base = i === 4 ? 1.6 : 0
-  for (let side of [-1, 1]) {
-    let g = group(scene, side * 13, 0, z, (-side * Math.PI) / 2)
-    box(g, 0, h / 2, -3.5, 12, h, 7, colors[side === 1 ? i : 8 - i])
-    solid(side * 16.5, z, 7, 12)
-    box(g, 0, h, -3.5, 12.6, 0.42, 7.6, ink)
-    if (i !== 4 && i !== 5 && i !== 8)
-      for (let k of [-1, 1])
-        box(g, 0, h + 0.64, -3.5 + k * 1.94, 12.7, 0.35, 4.4, i % 2 ? 0xc5573c : 0x37536e).rotation.x =
-          k * 0.4
-    box(g, 4, h + 0.7, -4, 0.79, 2, 0.84, 0xac5843)
-    for (let y = 1.65; y < h - 0.5; y += 2.95)
-      for (let k of [-4, -2, 2, 4]) {
-        if (y < 3 && i === 3 && k === 4) continue
-        box(g, k, y, 0.06, 1.57, 1.84, 0.12, white)
-        box(g, k, y, 0.14, 1.32, 1.56, 0.06, glass)
-        box(g, k, y, 0.2, 0.08, 1.6, 0.07, white)
-        box(g, k, y - 0.92, 0.19, 1.73, 0.14, 0.42, white)
-      }
-    if (side === -1 || i === 0 || i === 8) continue
-    let door = (doors[i] = group(g, -0.68, base, 0.12))
-    box(
-      door,
-      0.68,
-      1.23,
-      0,
-      1.36,
-      2.46,
-      0.14,
-      [red, 0x117d72, red, 0x185b97, ink, red, 0x128285, 0xab4737][i],
-    )
-    box(door, 1.13, 1.1, 0.12, 0.1, 0.24, 0.1, yellow)
-    box(door, 0.68, 1.81, 0.08, 0.91, 0.58, 0.04, glass)
-    let b = (people[i] = person(g))
-    b.position.set(0, base, 0.42)
-    b.visible = false
-    sign(g, 0, base + 2.86, 0.28, 3.4, 0.61, name)
-    sign(g, -1.06, base + 1.55, 0.29, 0.7, 0.25, owner, '#fff', '#132737')
-    box(g, -1.04, base + 1.22, 0.19, 0.28, 0.31, 0.23, ink)
-    box(g, -1.04, base + 1.22, 0.33, 0.13, 0.13, 0.08, yellow)
-    box(g, 1.43, base + 1.05, 0.34, 0.88, 0.68, 0.44, red)
-    sign(g, 1.43, base + 1.11, 0.57, 0.79, 0.22, name)
-    if (i === 2) {
-      box(g, 4, 2.72, 2, 4, 0.19, 4.8, ink)
-      box(g, 5.75, 1.35, 4, 0.18, 2.7, 0.18, ink)
-      sign(g, 4, 1.22, 0.28, 2, 0.48, 'Carport')
-    }
-    if (i === 3) {
-      box(g, 4, 1.2, 0.23, 1.4, 2.4, 0.2, 0x337363)
-      sign(g, 4, 1.63, 0.37, 1.3, 0.33, '9 · Frau Roth')
-    }
-    if (i === 4) {
-      for (let j = 0; j < 10; j++)
-        box(g, 0, (j + 1) * 0.08, 4 - j * 0.32, 3.15, (j + 1) * 0.16, 0.33, concrete)
-      box(g, 0, 0.8, 0.6, 3.15, 1.6, 1.17, concrete)
-      sign(g, 3, 1.5, 0.4, 2.5, 0.45, 'Aufzug defekt', '#ba351e')
-    }
+  let g = group(scene, X + 13, 0, z, -Math.PI / 2)
+  box(g, 0, h / 2, -3.5, 12, h, 7, colors[i])
+  solid(X + 16.5, z, 7, 12)
+  box(g, 0, h, -3.5, 12.6, 0.42, 7.6, ink)
+  if (i !== 4 && i !== 5) {
+    for (let k of [-1, 1])
+      box(g, 0, h + 0.64, -3.5 + k * 1.94, 12.7, 0.35, 4.4, i % 2 ? 0xc5573c : 0x37536e).rotation.x = k * 0.4
+    for (let j = 1; j <= 6; j++) box(g, 0, h + j * 0.19, -3.5, 12, 0.21, 7 - j * 0.99, colors[i])
   }
-  tree(11.5, z - 7.5)
-  tree(-10.7, z - 7.4)
-  box(scene, -8, 0.5, z, 0.16, 1, 0.16, ink)
-  box(scene, -8, 3, z, 0.1, 6, 0.1, ink)
-  box(scene, -7.45, 6, z, 1.3, 0.2, 0.38, ink)
-  sign(scene, 8.85, 2.65, z - 3, 4, 0.72, area, '#2167aa')
-  box(scene, 8.85, 1.3, z - 3.1, 0.1, 2.6, 0.1, ink)
-  solid(8.85, z - 3, 0.12, 0.12)
+  if (i === 5) sign(g, 0, 3.8, 0.22, 6, 0.83, 'Kontor · Hafen 3')
+  if (i === 6) for (let k of [-1, 1]) box(g, k * 3, 3, 1, 5, 0.23, 2, white)
+  if (i === 1 || i === 2 || i === 7)
+    for (let k of [-1, 1]) {
+      box(g, k * 4, 0.42, 5, 3.6, 0.84, 0.79, 0x3c8653)
+      solid(X + 8, z + k * 4, 0.79, 3.6)
+      for (let j = 0; j < 7; j++)
+        box(g, k * 4 + j * 0.48 - 1.42, 0.9, 5, 0.31, 0.26, 0.32, j % 2 ? white : red, ball)
+    }
+  box(g, 0, 0.03, 3.4, 3.72, 0.08, 6.8, concrete)
+  box(g, 0, 2.81, 0.55, 2.89, 0.16, 1.3, ink).visible = i !== 4
+  box(g, 4, h + 0.7, -4, 0.79, 2, 0.84, 0xac5843)
+  for (let y = 1.65; y < h - 0.5; y += 2.95)
+    for (let k of [-4, -2, 2, 4]) {
+      if ((y < 3 && i === 3 && k === 4) || (Math.abs(k) === 2 && y < base + 3.1)) continue
+      box(g, k, y, 0.06, 1.57, 1.84, 0.12, white)
+      box(g, k, y, 0.14, 1.32, 1.56, 0.06, glass)
+      box(g, k, y, 0.2, 0.08, 1.6, 0.07, white)
+      box(g, k, y - 0.92, 0.19, 1.73, 0.14, 0.42, white)
+    }
+  // The replacement recipient opens her own door at number 9.
+  const entry = i === 3 ? 4 : 0
+  box(g, entry, base + 1.23, 0.032, 1.51, 2.52, 0.055, 0x243849)
+  box(g, entry, base + 0.048, 0.19, 1.72, 0.094, 0.36, ink)
+  let door = (doors[i] = group(g, entry - 0.68, base, 0.12))
+  box(door, 0.68, 1.23, 0, 1.36, 2.46, 0.14, [red, 0x117d72, red, 0x185b97, ink, red, 0x128285, 0xab4737][i])
+  box(door, 1.13, 1.1, 0.12, 0.1, 0.24, 0.1, yellow)
+  box(door, 0.68, 1.81, 0.08, 0.91, 0.58, 0.04, glass)
+  let b = (people[i] = person(g, i))
+  b.position.set(0, base, 0.42)
+  b.visible = false
+  if (numberAt(i)) sign(g, 1.28, base + 2.08, 0.32, 0.72, 0.54, numberAt(i)).userData.house = true
+  sign(g, -1.06, base + 1.55, 0.29, 0.7, 0.25, owner, '#fff', '#132737')
+  box(g, -1.04, base + 1.22, 0.19, 0.28, 0.31, 0.23, ink)
+  box(g, -1.04, base + 1.22, 0.33, 0.13, 0.13, 0.08, yellow)
+  box(g, 1.43, base + 1.05, 0.34, 0.88, 0.68, 0.44, red)
+  sign(g, 1.43, base + 1.11, 0.57, 0.79, 0.22, owner)
+  if (i === 2) {
+    box(g, 4, 2.72, 2, 4, 0.19, 4.8, ink)
+    solid(X + 9, z + 5.75, 0.18, 0.18)
+    box(g, 5.75, 1.35, 4, 0.18, 2.7, 0.18, ink)
+    sign(g, 4, 1.22, 0.28, 2, 0.48, 'Carport')
+  }
+  if (i === 3) {
+    box(g, 0, 1.23, 0.13, 1.36, 2.46, 0.16, 0x185b97)
+    box(g, 0, 1.81, 0.22, 0.91, 0.58, 0.04, glass)
+    box(g, 0.45, 1.1, 0.26, 0.1, 0.24, 0.1, yellow)
+    sign(g, 5.08, 1.6, 0.24, 0.8, 0.33, 'Frau Roth')
+    sign(g, 5.08, 2.05, 0.24, 0.54, 0.42, '9')
+    box(g, 5.08, 1.27, 0.19, 0.21, 0.23, 0.17, ink)
+    box(g, 5.08, 1.27, 0.29, 0.12, 0.12, 0.05, yellow)
+  }
+  if (i === 4) {
+    for (let j = 0; j < 10; j++) box(g, 0, (j + 1) * 0.08, 4 - j * 0.32, 3.15, (j + 1) * 0.16, 0.33, concrete)
+    box(g, 0, 0.8, 0.6, 3.15, 1.6, 1.17, concrete)
+    sign(g, 0, 4.46, 0.19, 2.45, 0.45, 'Aufzug defekt', '#ba351e')
+  }
 }
-box(scene, -3, 1, 2, 0.85, 2, 0.52, ink)
-solid(-3, 2, 0.85, 0.52)
-sign(scene, -3, 1.59, 2.27, 0.79, 0.37, '08:00', '#ffca11', '#142034')
-sign(scene, -3, 1.16, 2.27, 0.8, 0.22, 'Stechuhr')
-box(scene, -2, 0.47, 5, 2, 0.94, 0.8, 0x455665)
-solid(-2, 5, 2, 0.8)
-sign(scene, -2, 0.7, 4.59, 1.94, 0.39, 'Ausgabe', undefined, undefined, Math.PI)
-sign(scene, -13, 4, 0, 9, 1.65, 'DHL  /  DEPOT NORD', '#ffc300', '#ba2215', Math.PI / 2)
-box(scene, -4, 4.5, 4, 11, 0.33, 6, yellow)
-for (let z of [1.3, 6.7]) box(scene, -8, 2.25, z, 0.25, 4.5, 0.25, ink)
 let lockers = []
 for (let j = 0; j < 4; j++) {
-  let z = -176 + j * 1.4
+  let z = -121 + j * 1.4
   box(scene, 12.45, 1.18, z, 1, 2.36, 1.4, ink)
   let g = (lockers[j] = group(scene, 11.9, 0, z - 0.68, -Math.PI / 2))
   box(g, 0.68, 1.2, 0, 1.29, 2.2, 0.11, yellow)
   sign(g, 0.68, 1.5, 0.08, 0.8, 0.51, '0' + (j + 1))
 }
-solid(12.45, -174, 1, 6)
-sign(scene, 11.85, 2.68, -174, 5, 0.59, 'PACKSTATION  01', undefined, undefined, -Math.PI / 2)
+solid(12.45, -119, 1, 6)
+sign(scene, 11.85, 2.68, -119, 5, 0.59, 'PACKSTATION  01', undefined, undefined, -Math.PI / 2)
 export const van = group(),
-  hood = group(van),
   rear = [],
   wheel = group(van, -0.48, 1.35, -1.92),
-  dash = group(van),
   boxes = group(),
   outline = box(van, 0, 1.18, 2.25, 1.21, 0.73, 0.51, 0x00ee99)
 outline.material = new T.MeshBasicMaterial({ color: 0x38ffbd, wireframe: true })
@@ -245,7 +284,14 @@ box(van, 0, 0.86, -2.24, 2.18, 0.63, 0.64, yellow)
 box(van, 0, 0.58, -2.57, 1.1, 0.39, 0.07, ink)
 box(van, 0, 0.32, -2.58, 2.25, 0.25, 0.15, ink)
 box(van, 0, 1.07, -1.99, 2.1, 0.28, 0.49, ink)
-box(van, -0.48, 0.93, -0.82, 0.72, 0.24, 0.7, ink)
+box(van, 0, 0.63, -1.32, 2.04, 0.08, 1.93, 0x293d49)
+for (let i of [-1, 1]) {
+  box(van, i * 0.48, 0.86, -0.82, 0.69, 0.34, 0.64, ink)
+  box(van, i * 0.48, 1.08, -0.85, 0.69, 0.13, 0.69, 0x4c7180)
+  box(van, i * 0.48, 1.43, -0.55, 0.69, 0.82, 0.16, 0x4c7180)
+  box(van, i * 0.48, 1.91, -0.56, 0.43, 0.28, 0.16, ink)
+  for (let j = 0; j < 7; j++) box(van, i * 0.52, 0.681, -1.45 - j * 0.062, 0.57, 0.014, 0.026, ink)
+}
 box(van, 0, 1.61, -2.08, 2.02, 0.92, 0.05, glass).name = 'front'
 for (let i of [-1, 1]) {
   box(van, i * 1.04, 1.57, 1.09, 0.12, 2.12, 2.87, yellow)
@@ -262,29 +308,127 @@ for (let i of [-1, 1]) {
   box(door, -i * 0.15, 1.05, 0.07, 0.17, 0.48, 0.06, red)
   box(door, -i * 0.91, 1.46, 0.09, 0.09, 0.32, 0.08, ink)
   for (let z of [-1.66, 1.71]) {
-    box(van, i * 1.05, 0.47, z, 0.88, 0.3, 0.88, 0x152334, cyl).rotation.z = Math.PI / 2
-    box(van, i * 1.21, 0.47, z, 0.48, 0.05, 0.48, 0xbec9c9, cyl).rotation.z = Math.PI / 2
+    box(van, i * 1.05, 0.44, z, 0.88, 0.3, 0.88, 0x152334, cyl).rotation.z = Math.PI / 2
+    box(van, i * 1.21, 0.44, z, 0.48, 0.05, 0.48, 0xbec9c9, cyl).rotation.z = Math.PI / 2
   }
   for (let y of [0.68, 1.51]) box(van, i * 0.73, y, 1.15, 0.52, 0.09, 2.77, 0x97aaa8)
 }
 let rim = new T.Mesh(new T.TorusGeometry(0.245, 0.035, 7, 30), mats[ink])
 wheel.add(rim)
 box(wheel, 0, 0, 0, 0.48, 0.068, 0.07, ink)
+const ramp = box(van, 0, 0.28, 3.11, 1.58, 0.075, 1.35, 0x697b87)
+ramp.rotation.x = 0.475
+function deck(s) {
+  const v = s.v,
+    dx = (s.x - v.x) / spec(v).scale,
+    dz = (s.z - v.z) / spec(v).scale
+  const u = dx * Math.cos(v.a) - dz * Math.sin(v.a),
+    t = dx * Math.sin(v.a) + dz * Math.cos(v.a)
+  if (!s.doors || s.secured || Math.abs(u) > 0.8 || t < 0) return 0
+  return spec(v).scale * Math.max(0, Math.min(0.6, (3.71 - t) * 0.51))
+}
+const evTrim = group(van),
+  cargoTrim = group(van)
+for (let k of [-1, 1]) {
+  box(evTrim, k * 1.12, 1.02, 1.08, 0.025, 0.24, 2.85, 0x098575)
+  sign(evTrim, k * 1.143, 1.03, 1.03, 1.82, 0.21, 'ELECTRIC', '#098575', '#fff', (k * Math.PI) / 2)
+  box(cargoTrim, k * 1.095, 2.66, 1.13, 0.14, 0.56, 2.93, white)
+  for (let z of [-0.22, 2.46]) box(cargoTrim, k * 1.117, 1.77, z, 0.055, 2.39, 0.09, ink)
+}
+box(cargoTrim, 0, 2.96, 1.12, 2.36, 0.1, 3.01, ink)
+box(cargoTrim, 0, 2.82, -0.3, 2.2, 0.31, 0.16, white)
+box(cargoTrim, 0, 2.82, 2.51, 2.2, 0.31, 0.14, white)
 const latch = box(van, 0, 1.32, 2.35, 2, 0.12, 0.1, red)
+const carrying = group(cam)
+box(carrying, 0, -0.017, 0.015, 0.19, 0.095, 0.28, 0x293d49, ball)
+box(carrying, 0, -0.238, 0.219, 0.139, 0.126, 0.373, yellow).rotation.x = 0.74
+box(carrying, 0, -0.095, 0.072, 0.161, 0.132, 0.135, ink).rotation.x = 0.74
 const model = new Map()
+const labelRay = new T.Raycaster()
+export function aimLabel(s, read = false) {
+  const p = hand(s)
+  if (!p || s.driving || Math.abs(Math.cos(s.turn || 0)) < 0.5) return null
+  const g = model.get(p.id + '|' + addr(p))
+  if (!g || !g.visible || g.parent !== cam) return null
+  const face = g.children.find((m) => m.userData.label && m.position.z * Math.cos(s.turn || 0) > 0)
+  if (!face) return null
+  const point = (x) => face.localToWorld(new T.Vector3(x, -0.15, 0)).project(cam)
+  const centre = point(0),
+    left = point(-0.43),
+    right = point(0.43)
+  if (Math.max(Math.abs(centre.x), Math.abs(centre.y), Math.abs(left.x), Math.abs(right.x)) > 1) return null
+  labelRay.setFromCamera(centre, cam)
+  if (labelRay.intersectObject(g, true)[0]?.object !== face) return null
+  return {
+    x: (1 + centre.x) * 50,
+    y: (1 - centre.y) * 50,
+    width: Math.abs(right.x - left.x) * 50,
+    id: read ? readCode(face.material.map.image) : null,
+  }
+}
 function carton(p) {
-  if (model.has(p.id)) return model.get(p.id)
+  const identity = p.id + '|' + addr(p)
+  if (model.has(identity)) return model.get(identity)
   let g = group(boxes)
   box(g, 0, 0, 0, 0.54, 0.39, 0.49, 0xcb8845)
   box(g, 0, 0.198, 0, 0.12, 0.008, 0.49, 0xffd69a)
   for (let a of [0, Math.PI])
     sign(g, 0, 0.018, 0.247 * Math.cos(a), 0.44, 0.26, addr(p) + ' ' + p.id, '#fffae8', '#132733', a, true)
-  model.set(p.id, g)
+  model.set(identity, g)
   return g
 }
+// Rain is rendered on the actual windscreen in the cab. Outside, keep it under the sky.
+const showers = new T.BufferGeometry(),
+  streaks = new Float32Array(360 * 6)
+showers.setAttribute('position', new T.BufferAttribute(streaks, 3))
+const shower = new T.LineSegments(
+  showers,
+  new T.LineBasicMaterial({ color: 0xc9edf4, transparent: true, opacity: 0.35, depthWrite: false }),
+)
+shower.frustumCulled = false
+scene.add(shower)
+function rainfall(s, dt, menu) {
+  shower.visible = !menu && !s.driving && s.wet > 0.05
+  if (!shower.visible) return
+  shower.material.opacity = 0.4 * s.wet
+  for (let i = 0; i < streaks.length; i += 6) {
+    if (
+      !streaks[i + 1] ||
+      streaks[i + 1] < 0 ||
+      Math.abs(streaks[i] - s.x) > 14 ||
+      Math.abs(streaks[i + 2] - s.z) > 14
+    ) {
+      streaks[i] = s.x + rnd() * 28 - 14
+      streaks[i + 1] = 6 + rnd() * 6
+      streaks[i + 2] = s.z + rnd() * 28 - 14
+    }
+    let x = streaks[i],
+      z = streaks[i + 2]
+    streaks[i + 1] -= dt * 11
+    if ((x >= -21.3 && x <= 17.3 && z >= -1.6 && z <= 18.2) || inside(s.v, x, z, 1.12, 2.56))
+      streaks[i + 1] = -2
+    streaks[i + 3] = x + 0.028
+    streaks[i + 4] = streaks[i + 1] + 0.27
+    streaks[i + 5] = z
+  }
+  showers.attributes.position.needsUpdate = true
+}
+let stride = 0,
+  lift = 0
 export function update(s, dt, menu, signing) {
+  const walking = !menu && !s.driving && s.moving && !s.scanner
+  if (walking) stride += dt * (s.crouch ? 10 : 16)
+  lift += ((walking ? Math.sin(stride) * 0.026 * (cam.userData.bob || 0) : 0) - lift) * Math.min(1, dt * 16)
+  carrying.visible = false
+  rainfall(s, dt, menu)
+  if (!menu) moveCars(s, dt)
+  hall.update(s, dt)
+  streetscape.update(s, dt)
   fence.visible = !!s.detour
   let v = s.v
+  van.scale.setScalar(spec(v).scale)
+  evTrim.visible = v.kind === 'electric'
+  cargoTrim.visible = v.kind === 'cargo'
   van.position.set(v.x, 0, v.z)
   van.rotation.y = v.a
   van.children.forEach((o) => {
@@ -294,11 +438,28 @@ export function update(s, dt, menu, signing) {
   rear.forEach(
     (g, i) => (g.rotation.y += ((s.doors ? (2 * i - 1) * 1.92 : 0) - g.rotation.y) * Math.min(1, dt * 11)),
   )
+  ramp.visible = !!s.doors && !s.secured
   latch.visible = s.secured
   outline.visible = s.phase === 4 && s.doors && !!hand(s) && !s.secured && s.mode !== 'Hardcore'
-  for (let [id, m] of model) m.visible = false
-  let j = 0,
-    returns = 0
+  // Package IDs remain stable across modes, while their destinations can differ.
+  for (let [id, m] of model) {
+    if (!s.parcels.some((p) => p.id + '|' + addr(p) === id)) {
+      m.removeFromParent()
+      model.delete(id)
+    } else m.visible = false
+  }
+  const slots = (i) => [
+    i % 2 ? 0.71 : -0.71,
+    0.93 + Math.floor(i / 6) * 0.83,
+    0.24 + Math.floor((i % 6) / 2) * 0.86,
+  ]
+  if (outline.visible) {
+    outline.position.set(...slots(s.rack.length))
+    outline.scale.set(0.55, 0.41, 0.5)
+  }
+  const waiting = s.parcels.filter((p) => p.loc === 'Band').reverse()
+  waiting.sort((a, b) => +(b.id === s.selected) - +(a.id === s.selected))
+  let returns = 0
   cart.visible = s.mode === 'Neustadt 01' || s.parcels.some((e) => e.n === 4)
   if (s.cart) {
     cam.add(cart)
@@ -306,7 +467,7 @@ export function update(s, dt, menu, signing) {
     cart.rotation.y = 0
   } else {
     scene.add(cart)
-    cart.position.set(9.8, 0, -81)
+    cart.position.set(-44.2, 0, -114)
     cart.rotation.y = -Math.PI / 2
   }
   card.visible = s.parcels.some((e) => e.stage === 'Karte' || e.stage === 'Nachbarkarte')
@@ -316,33 +477,43 @@ export function update(s, dt, menu, signing) {
     let g = carton(p)
     g.visible = true
     g.rotation.set(0, 0, 0)
+    if (p.loc !== 'Band') g.userData.onBand = false
     if (p.loc === 'Regal') {
       let i = s.rack.indexOf(p.id)
       van.add(g)
-      g.position.set(
-        i % 2 ? 0.71 : -0.71,
-        0.93 + Math.floor(i / 6) * 0.83,
-        0.24 + Math.floor((i % 6) / 2) * 0.86,
-      )
+      g.position.set(...slots(i))
     } else if (p.loc === 'Transport') {
       van.add(g)
       g.position.set(0.66, 1.79, 0.22 + 0.76 * returns++)
     } else if (p.loc === 'Fach offen') {
       boxes.add(g)
-      g.position.set(11.62, 1.1, -176 + s.slot * 1.4)
+      g.position.set(11.62, 1.1, -121 + s.slot * 1.4)
       g.rotation.y = -Math.PI / 2
     } else if (p.loc === 'Hand' && !s.driving) {
       cam.add(g)
-      g.position.set(-0.34, -0.28, -0.83)
-      g.rotation.set(0.33, s.turn || 0, 0)
-      g.scale.setScalar(p.kg === 30 ? 0.98 : 0.75)
+      const wide = Math.min(1, cam.aspect / 1.18),
+        factor = Math.min(1, Math.tan((cam.fov * Math.PI) / 360) / 0.68) * wide
+      const scale = (p.kg === 30 ? 0.98 : 0.75) * factor
+      g.position.set(-0.3 * factor, -0.19 * factor, -1.03)
+      carrying.visible = true
+      carrying.scale.setScalar(factor)
+      carrying.position.set(g.position.x, g.position.y - 0.205 * scale, g.position.z + 0.129 * scale)
+      g.rotation.set(0.16, s.turn || 0, 0)
+      g.scale.setScalar(scale)
       continue
     } else if (p.loc === 'Band' || p.loc === 'Boden' || p.loc === 'Carport') {
       boxes.add(g)
       if (p.loc === 'Band') {
-        g.position.set(-2.66 + (j % 3) * 0.65, 1.14 + Math.floor(j / 3) * 0.4, 5)
+        const order = waiting.indexOf(p),
+          target = 7.49 + 0.72 * order
+        const from = g.userData.onBand ? g.position.z : target
+        const z =
+          order === 0 && from - target > 1
+            ? target
+            : from + Math.max(-dt * 1.8, Math.min(dt * 1.8, target - from))
+        g.position.set(-2, 1.256, z)
         g.rotation.y = Math.PI
-        j++
+        g.userData.onBand = true
       } else g.position.set(p.x, height(p.x, p.z) + 0.21, p.z)
     } else g.visible = false
     g.scale.setScalar(1)
@@ -350,41 +521,38 @@ export function update(s, dt, menu, signing) {
   doors.forEach((d, i) => {
     let show = s.open === i
     people[i].position.x = i === 3 ? 4 : 0
-    people[i].rotation.y = Math.atan2(s.z - stops[i][3] - people[i].position.x, 12.58 - s.x)
+    people[i].rotation.y = Math.atan2(s.z - stops[i][3] - people[i].position.x, stops[i][4] + 12.58 - s.x)
     d.rotation.y += ((show ? -1.49 : 0) - d.rotation.y) * Math.min(1, dt * 8)
     people[i].visible = show
-    people[i].children.at(-1).rotation.x = signing ? -1.45 : -0.5
+    people[i].children.at(-1).rotation.x = signing ? -1.45 + Math.sin(signing.t * 14) * 0.16 : -0.5
   })
   lockers.forEach(
     (d, i) => (d.rotation.y += ((s.slot === i ? -1.5 : 0) - d.rotation.y) * Math.min(1, dt * 8)),
   )
   if (menu) {
-    cam.position.set(-5.7, 2.05, -6.2)
+    cam.position.set(-6.3, 2.05, -7.2)
     cam.lookAt(2.55, 1.2, -2.36)
   } else if (s.driving) {
     cam.position
       .set(-0.46, 1.78, -1.05)
+      .multiplyScalar(spec(v).scale)
       .applyAxisAngle(new T.Vector3(0, 1, 0), v.a)
       .add(van.position)
     cam.rotation.set(s.pitch, v.a + s.a, 0, 'YXZ')
   } else {
-    cam.position.set(
-      s.x,
-      1.68 + height(s.x, s.z) + (inside(v, s.x, s.z, 1.05, 2.51) ? 0.53 : 0) - (s.crouch ? 0.54 : 0),
-      s.z,
-    )
+    cam.position.set(s.x, 1.68 + lift + height(s.x, s.z) + deck(s) - (s.crouch ? 0.54 : 0), s.z)
     cam.rotation.set(s.pitch, s.a, 0, 'YXZ')
   }
   let night = s.time % 1440 >= 1140 || s.time % 1440 < 360
   sky.intensity = night ? 0.83 : 1.9
   sun.intensity = night ? 0.38 : 2.1 - (s.wet || 0)
-  scene.background.set(night ? 0x233663 : 0x84cff8).lerp(overcast, s.wet || 0)
-  scene.fog.color.set(night ? 0x344961 : 0xbee6f6).lerp(overcast, s.wet || 0)
+  scene.background.set(night ? 0x233663 : 0x84cff8).lerp(overcast, (s.wet || 0) * (night ? 0.12 : 1))
+  scene.fog.color.set(night ? 0x344961 : 0xbee6f6).lerp(overcast, (s.wet || 0) * (night ? 0.12 : 1))
 }
-export const light = new T.SpotLight(0xffedb5, 150, 34, 0.58, 0.4)
+export const light = new T.SpotLight(0xffedb5, 680, 38, 0.58, 0.53)
 van.add(light)
 light.position.set(0, 1.05, -2.65)
-light.target = group(van, 0, 0, -12)
+light.target = group(van, 0, 0, -10)
 export const wiper = box(van, 0, 1.36, -1.95, 0.86, 0.025, 0.02, ink)
 const cart = group()
 for (let i of [-1, 1]) {
@@ -398,22 +566,6 @@ box(card, 0, 0, 0, 0.49, 0.25, 0.02, 0xff8212)
 sign(card, 0, 0.026, 0.015, 0.44, 0.09, 'Benachrichtigung', '#ff8321', '#203447')
 sign(card, 0, -0.055, 0.015, 0.42, 0.055, 'Zustellung bei Ersatzempfang', '#fff', '#203447')
 sign(card, 0, -0.055, 0.015, 0.42, 0.055, 'Abholung an Packstation 01', '#fff', '#203447')
-for (let z = -182; z < 14; z += 7) {
-  for (let side of [-1, 1]) {
-    box(scene, side * 6.4, 0.015, z, 3.8, 0.025, 0.095, white)
-    box(scene, side * 4.5, 0.015, z, 0.09, 0.025, 1.2, white)
-  }
-}
-for (let [name, n, area, z] of stops) {
-  if (z === 0) continue
-  box(scene, 11.86, 0.016, z, 2.21, 0.04, 3.12, concrete)
-  for (let i of [-1, 1]) {
-    box(scene, 11.5, 0.36, z + 5.33 * i, 1, 0.75, 1.62, 0x459450)
-    solid(11.5, z + 5.33 * i, 1, 1.62)
-    for (let j = 0; j < 4; j++)
-      box(scene, 11.5, 0.77, z + 5.33 * i + (j - 1.5) * 0.4, 0.31, 0.25, 0.32, j % 2 ? white : 0xff9169, ball)
-  }
-}
 for (let i of [-1, 1]) {
   box(van, i * 1.05, 2.34, -1.15, 0.135, 0.48, 1.72, yellow)
   box(van, i * 1.04, 1.81, -0.44, 0.15, 1.47, 0.19, yellow)
@@ -422,22 +574,15 @@ for (let i of [-1, 1]) {
   box(van, i * 1.115, 2.36, 1.25, 0.025, 0.055, 2.45, 0xffd544)
 }
 box(van, 0, 2.33, -2.016, 2.17, 0.54, 0.12, yellow)
-box(van, 0, 1.14, -2.27, 2.15, 0.14, 0.67, yellow)
+box(van, 0, 1.112, -2.32, 2.15, 0.14, 0.67, yellow)
 for (let i = 0; i < 3; i++) box(van, 0, 0.5 + i * 0.09, -2.614, 1, 0.023, 0.02, 0x74818c)
 sign(van, 0, 0.294, -2.674, 0.76, 0.158, 'NS • PX 101', '#fffbec', '#162843', Math.PI)
 box(van, 0, 0.025, 0, 2.71, 0.033, 5.77, 0x414951, cyl)
-for (let x of [-7, -4, 4, 7, 10]) {
-  tree(x, 15.4)
-  box(scene, x, 2.6, 19, 4.4, 5.2, 5, colors[Math.abs(x) % 7])
-  box(scene, x, 5.26, 19, 4.7, 0.45, 5.35, ink)
-}
-for (let i of [-1, 1]) box(scene, -6.5, 2.2, 4 + i * 2.7, 0.15, 4.38, 0.15, ink)
-sign(scene, -3, 4.08, 1.025, 7, 0.68, 'DEPOT  NORD    /    01', '#15364f', '#fff', Math.PI)
-sign(scene, -3, 1.45, 1.728, 0.74, 0.38, 'ZEIT', '#ffca23', '#15364f', Math.PI)
 const batches = new Map()
 scene.updateMatrixWorld(true)
 scene.traverse((o) => {
-  if (!o.isMesh || o.geometry === plane) return
+  if (!o.visible || !o.isMesh || o.geometry === plane || o.material.map || o.material === streetscape.glow)
+    return
   for (let g = o; g; g = g.parent)
     if (
       g === van ||
@@ -445,27 +590,44 @@ scene.traverse((o) => {
       doors.includes(g) ||
       people.includes(g) ||
       lockers.includes(g) ||
+      g === streetscape.entry ||
+      g === hall.gate ||
+      hall.dynamic.includes(g) ||
+      hall.arms.includes(g) ||
       g === cart
     )
       return
-  let key = o.geometry.uuid + o.material.uuid
+  // Keep the bounding sphere local. A single city-wide batch made every
+  // mirror render all houses even when the lens faced the depot wall.
+  const a = o.matrixWorld.elements
+  let key = [o.geometry.uuid, Math.floor((a[12] + 20) / 40), Math.floor((a[14] + 20) / 40)].join('/')
   if (!batches.has(key)) batches.set(key, [])
   batches.get(key).push(o)
 })
+const townPaint = new T.MeshStandardMaterial({ roughness: 0.82 })
+const mattePaint = new T.MeshLambertMaterial()
+const blocks = []
+export function detail(low) {
+  for (const block of blocks) block.material = low ? mattePaint : townPaint
+}
 for (let list of batches.values()) {
-  if (list.length < 3) continue
-  let batch = new T.InstancedMesh(list[0].geometry, list[0].material, list.length)
+  if (list.length < 2) continue
+  let batch = new T.InstancedMesh(list[0].geometry, townPaint, list.length)
   list.forEach((o, i) => {
     batch.setMatrixAt(i, o.matrixWorld)
+    batch.setColorAt(i, o.material.color)
     o.removeFromParent()
   })
+  blocks.push(batch)
   scene.add(batch)
 }
 
+batches.clear()
+const moveCars = traffic(kit)
 const fence = group(scene, 0, 0, works.z)
 for (let z of [-0.95, 0.95]) {
-  for (let i = 0; i < 10; i++) box(fence, -2.25 + i * 0.5, 0.83, z, 0.5, 0.37, 0.09, i % 2 ? white : red)
-  for (let i of [-2, 0, 2]) {
+  for (let i = 0; i < 24; i++) box(fence, -5.75 + i * 0.5, 0.83, z, 0.5, 0.37, 0.09, i % 2 ? white : red)
+  for (let i of [-5, -2, 0, 2, 5]) {
     box(fence, i, 0.54, z, 0.08, 1.08, 0.08, ink)
     box(fence, i, 1.22, z, 0.23, 0.23, 0.23, yellow, ball)
   }
