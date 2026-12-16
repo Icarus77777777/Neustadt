@@ -169,7 +169,6 @@ input {
   max-width: 48%;
 }
 #hud > div,
-#map,
 #warning {
   position: absolute;
   border-radius: 14px;
@@ -202,10 +201,8 @@ input {
   text-align: right;
 }
 #prompt,
-#hint,
 #toast,
-#warning,
-#instruments {
+#warning {
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
@@ -213,11 +210,6 @@ input {
 #prompt {
   bottom: 9%;
   font-size: 17px;
-}
-#hud #hint {
-  bottom: 2%;
-  padding: 6px 13px;
-  font-size: 13px;
 }
 #toast,
 #warning {
@@ -272,17 +264,6 @@ path {
     stroke-dashoffset: 0;
   }
 }
-#instruments {
-  bottom: 21%;
-  font-variant-numeric: tabular-nums;
-}
-#map {
-  bottom: 3%;
-  right: 2%;
-  width: min(19vw, 210px);
-  padding: 4px;
-  border: 5px solid #152432;
-}
 b {
   color: #ffce3b;
 }
@@ -300,15 +281,6 @@ b {
   footer {
     display: none;
   }
-}
-#rain {
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(ellipse 4px 9px at 10% 27%, #f0fcff88, transparent),
-    radial-gradient(ellipse 3px 7px at 77% 85%, #ddffffaa, transparent),
-    radial-gradient(ellipse 4px 14px at 44% 45%, #bdd8ff77, transparent);
-  background-size: 95px 112px;
 }
 #laser {
   position: absolute;
@@ -331,4 +303,55 @@ b {
 }
 #import:hover {
   color: #ffcf29;
+}
+#focus {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #ffdf57;
+  box-shadow: 0 0 0 1px #2228;
+  border-radius: 9px;
+  transform: translate(-50%, -50%);
+}
+#hud #prompt {
+  bottom: 3%;
+  white-space: nowrap;
+  max-width: 90%;
+  font-size: clamp(13px, 1.3vw, 19px);
+}
+#hud #toast {
+  top: 12%;
+  font-size: 14px;
+}
+#hud #marker {
+  pointer-events: none;
+}
+#order button {
+  margin: 4px;
+  padding: 7px;
+}
+body.contrast #hud > div:not(#dot),
+body.contrast article,
+body.contrast #hud #device {
+  background: #07101d;
+  color: white;
+  border: 2px solid #fff;
+}
+body.contrast #device b {
+  color: #ffdc2f;
+}
+body.large #hud #device {
+  width: min(38vw, 365px);
+  font-size: clamp(16px, 2.1vw, 22px);
+  max-height: 70vh;
+  bottom: 15%;
+  line-height: 1.35;
+}
+.row[draggable='true'] {
+  cursor: grab;
+}
+.row:focus-visible,
+button:focus-visible {
+  outline: 3px solid #68edcf;
+  outline-offset: 2px;
 }

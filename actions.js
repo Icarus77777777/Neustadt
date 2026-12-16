@@ -1,5 +1,6 @@
+import { sites, guide } from './streets.js'
 import { stops, addr, hand, current, pending, move, book, scan, adult } from './tour.js'
-import { local, blocked, inside, path } from './vehicle.js'
+import { anchor, blocked, inside, spec } from './vehicle.js'
 import { tone } from './scanner.js'
 import { settle } from './career.js'
 export function task(s, api) {
@@ -7,18 +8,19 @@ export function task(s, api) {
     h = hand(s),
     p = current(s),
     q = p || pending(s),
-    door = local(v, -1.7, -1.13),
-    back = local(v, 0, 3.15),
-    desk = [-3, 2],
-    band = [-2, 5]
+    door = anchor(v, -1.7, -1.13),
+    back = anchor(v, 0, 3.15),
+    desk = [-12, 6.6],
+    band = [-2, 7.2]
   let action = (pos, text, fn, key = 'KeyF', r = 2.15) => ({ pos, text, fn, key, r }),
     at = (pos, text, fn) => action(pos, text, fn)
   let next = () => s.phase++,
     exit = () => api.exit(),
     enter = () => {
       if (inside(v, s.x, s.z, 1.08, 2.52)) return api.msg('Erst aus dem Laderaum gehen')
+      s.scanner = false
       s.driving = true
-      s.pitch = -0.13
+      s.pitch = -0.18
       s.a = 0
       v.reverse = false
     }
@@ -38,10 +40,14 @@ export function task(s, api) {
       if (inside(v, s.x, s.z, 1.15, 2.4)) return api.msg('Zuerst hinter das Heck treten')
       s.secured = true
     })
-  let dest = (n) => [0, stops[n][3]]
+  let dest = (n) => sites[n]
   let ride = (n, force = false) => {
     let d = dest(n),
-      dist = Math.hypot(v.x - d[0], v.z - d[1])
+      dist = n
+        ? Math.hypot(v.x - d[0], v.z - d[1])
+        : Math.abs(v.x) < 1.9 && Math.abs(v.z) < 2.6 && Math.cos(v.a) > 0.78
+          ? 0
+          : 99
     if (!s.driving) {
       if (!force && dist < 6) return null
       if (s.doors)
@@ -55,30 +61,15 @@ export function task(s, api) {
         ? at(door, 'Aussteigen', exit)
         : action(d, 'Handbremse anziehen', () => (v.park = true), 'KeyB', Infinity)
     let reason = blocked(s)
-    if (reason) return action(d, reason, () => {}, !v.motor ? 'KeyI' : !v.belt ? 'KeyU' : 'KeyB', Infinity)
-    let behind = (d[0] - v.x) * Math.sin(v.a) + (d[1] - v.z) * Math.cos(v.a) > 1
-    let via = path(s, d)
-    if (via.length > 1)
-      return action(
-        via[0],
-        'Baustelle · ' + (via[0][0] > 0 ? 'östlich' : 'westlich') + ' umfahren',
-        null,
-        '',
-        Infinity,
-      )
-    return action(
-      d,
-      (dist < 10 ? 'Bremsen · ' : behind ? 'Ziel hinten · S rückwärts · ' : '') +
-        stops[n][0] +
-        ' · Haltepunkt',
-      null,
-      '',
-      Infinity,
-    )
+    if (reason)
+      return action(d, reason, null, !v.motor ? 'KeyI' : !v.belt ? 'KeyU' : v.park ? 'KeyB' : '', Infinity)
+    if (!n && v.z > -18) return action(d, 'Tor 02 · rückwärts mittig einparken', null, '', Infinity)
+    const g = guide(s, d)
+    return action(g.route[0], dist < 10 ? 'Bremsen · ' + stops[n][0] : g.text, null, '', Infinity)
   }
   if (s.phase < 4)
     return at(
-      desk,
+      s.phase === 0 ? desk : s.phase === 1 ? [-8.3, 6.55] : [-6.45, 6.55],
       ['Einstempeln', 'Scanner nehmen', 'Schlüssel nehmen', 'Tour übernehmen · Tab zum Planen'][s.phase],
       next,
     )
@@ -87,11 +78,12 @@ export function task(s, api) {
   if (!h && ground && !s.driving)
     return at([ground.x, ground.z], addr(ground) + ' wieder aufnehmen', () => move(s, ground, 'Hand'))
   if (s.phase === 4) {
+    if (!s.gate) return at([-2.42, 3.54], 'Tor 02 öffnen', () => (s.gate = true))
     if (h)
       return rear(addr(h) + ' ins Regal legen', () => {
         if (
           s.rack.length >= 12 ||
-          s.parcels.filter((e) => e.loc === 'Regal').reduce((a, e) => a + e.kg, h.kg) > 850
+          s.parcels.filter((e) => e.loc === 'Regal').reduce((a, e) => a + e.kg, h.kg) > spec(v).capacity
         )
           return api.msg('Nutzlast oder Regal voll · Tour prüfen')
         move(s, h, 'Regal')
@@ -102,7 +94,7 @@ export function task(s, api) {
     let expected = s.parcels.slice().reverse().slice(0, s.rack.length)
     let bad = expected.findIndex((e, i) => s.rack[i] !== e.id)
     if (pick && !s.unload && !s.correcting)
-      return at(band, addr(pick) + ' · ' + pick.id + ' nehmen', () => move(s, pick, 'Hand'))
+      return at(band, addr(pick) + ' nehmen', () => move(s, pick, 'Hand'))
     if ((bad >= 0 || s.unload) && s.rack.length) {
       let top = s.parcels.find((e) => e.id === s.rack.at(-1))
       return rear('Umräumen · ' + addr(top) + ' zurück aufs Band', () => {
@@ -128,9 +120,9 @@ export function task(s, api) {
   if (s.phase === 6) return null
   let n = p ? p.n : q ? 8 : 0
   if (s.driving) return ride(n)
-  let place = (i, offset = 0, x = 11.85) => [x, stops[i][3] + offset]
+  let place = (i, offset = 0, x = 11.85) => [stops[i][4] + x, stops[i][3] + offset]
   let target = p ? place(n) : null
-  let take = (e) => rear(addr(e) + ' · ' + e.id + ' greifen', () => move(s, e, 'Hand'))
+  let take = (e) => rear(addr(e) + ' greifen', () => move(s, e, 'Hand'))
   let scanner = (pos, text, fn, r = 2.25) =>
     !s.scanner
       ? action(pos, 'Scanner öffnen', () => (s.scanner = true), 'ShiftLeft', r)
@@ -180,7 +172,7 @@ export function task(s, api) {
     if (!p.scanned)
       return scanner(
         back,
-        'Barcode ' + p.id + ' scannen',
+        'Barcode scannen',
         () => {
           p.scanned = true
           s.scanner = false
@@ -193,7 +185,7 @@ export function task(s, api) {
     if (p.stage === 'Carport')
       return at(place(2, 4, 11), 'Genehmigte Ablage im Carport', () => {
         p.x = 11.94
-        p.z = -38
+        p.z = stops[2][3] + 4
         move(s, p, 'Carport')
         p.stage = 'Foto'
         s.pitch = -0.6
@@ -261,7 +253,7 @@ export function task(s, api) {
     let drive = ride(8)
     if (drive) return drive
     let slot = s.slot ?? [0, 1, 2, 3].find((i) => !s.parcels.some((e) => e.slot === i) && !(s.full && i < 2))
-    let pos = [11.25, -176 + slot * 1.4]
+    let pos = [11.25, -121 + slot * 1.4]
     if (s.slot != null)
       return at(pos, 'Fach 0' + (slot + 1) + ' schließen und bestätigen', () => {
         q.slot = slot
@@ -285,7 +277,7 @@ export function task(s, api) {
   if (s.doors) return close()
   let ret = s.parcels.find((e) => e.stage === 'Rückfahrt')
   if (ret || (s.charges && !s.cashout))
-    return at(band, 'Retoure und ' + s.charges + ' € abgeben', () => {
+    return at([4, 6.3], 'Retoure und ' + s.charges + ' € abgeben', () => {
       if (ret) book(s, ret, 'Depot', 'Retoure abgegeben')
       s.cashout = true
     })

@@ -5,7 +5,18 @@ export function valid(s) {
     !s ||
     s.version !== 1 ||
     !s.v ||
+    (s.cages != null &&
+      (!Array.isArray(s.cages) ||
+        s.cages.length !== 6 ||
+        s.cages.some((z) => !Number.isFinite(z) || z < 8.85 || z > 16))) ||
     !s.notes ||
+    typeof s.notes !== 'object' ||
+    !Number.isInteger(s.day) ||
+    s.day < 1 ||
+    !Number.isFinite(s.v.fuel) ||
+    s.v.fuel < 0 ||
+    s.v.fuel > 100 ||
+    (s.v.kind != null && !['standard', 'electric', 'cargo'].includes(s.v.kind)) ||
     !Array.isArray(s.proof) ||
     !Array.isArray(s.parcels) ||
     !Array.isArray(s.rack)
@@ -40,6 +51,22 @@ export function valid(s) {
     )
   )
     return false
+  const ids = new Set(s.parcels.map((p) => p.id))
+  const slots = s.parcels.filter((p) => p.slot != null).map((p) => p.slot)
+  if (s.slot != null) slots.push(s.slot)
+  if (slots.some((i) => !Number.isInteger(i) || i < 0 || i > 3) || new Set(slots).size !== slots.length)
+    return false
+  if (s.parcels.filter((p) => p.loc === 'Fach offen').length !== Number(s.slot != null)) return false
+  if (
+    s.parcels.some(
+      (p) => ['Carport', 'Boden'].includes(p.loc) && (!Number.isFinite(p.x) || !Number.isFinite(p.z)),
+    )
+  )
+    return false
+  if (!s.proof.every((e) => e && ids.has(e.id) && typeof e.kind === 'string' && Number.isFinite(e.time)))
+    return false
+  if (new Set(s.proof.map((e) => e.id + '|' + e.kind)).size !== s.proof.length) return false
+  if (s.driving && s.parcels.some((p) => p.loc === 'Hand')) return false
   return (
     new Set(s.parcels.map((p) => p.id)).size === s.parcels.length &&
     s.parcels.filter((p) => p.loc === 'Hand').length <= 1 &&
@@ -71,8 +98,10 @@ export function save(s) {
     if (!valid(s)) throw Error()
     let k = 'NS1:' + s.mode,
       old = localStorage.getItem(k)
+    const next = JSON.stringify(s)
+    if (old === next) return true
     if (decode(old)) localStorage.setItem(k + '.bak', old)
-    localStorage.setItem(k, JSON.stringify(s))
+    localStorage.setItem(k, next)
     return true
   } catch {
     warn()

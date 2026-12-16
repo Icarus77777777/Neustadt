@@ -5,7 +5,7 @@ export const names = {
   KeyD: 'Rechts',
   KeyF: 'Interaktion',
   KeyG: 'Ablegen',
-  KeyR: 'Drehen',
+  KeyR: 'Drehen / Gang wechseln',
   Space: 'Sprint',
   KeyC: 'Ducken',
   ShiftLeft: 'Scanner',
@@ -18,10 +18,15 @@ export const names = {
   KeyQ: 'Blinker links',
   KeyE: 'Blinker rechts',
   KeyH: 'Hupe',
-  KeyX: 'Zum Ziel schauen',
+  KeyX: 'Ziel ansehen / Blick nach vorn',
+  KeyN: 'Navi öffnen',
+  KeyJ: 'Warnblinker',
+  KeyK: 'Innenlicht',
+  KeyY: 'Sonnenblende',
   KeyT: 'Fahrertür / Aussteigen',
   KeyM: 'Rückfahrkamera',
   KeyP: 'Scanner laden',
+  KeyZ: 'An Tor 02 tanken oder laden',
   KeyO: 'Falschen Karton greifen',
   ArrowLeft: 'Blick links',
   ArrowRight: 'Blick rechts',
@@ -40,6 +45,7 @@ export function install(c, api) {
   let drag = false,
     last = 0
   window.onkeydown = (e) => {
+    if (e.repeat) return e.preventDefault()
     if (api.remap(e.code)) return e.preventDefault()
     if (e.code === 'Escape') {
       api.pause()
@@ -57,17 +63,23 @@ export function install(c, api) {
   window.onkeyup = (e) => {
     for (let k in names) if ((bind[k] || k) === e.code) delete keys[k]
   }
+  c.oncontextmenu = (e) => e.preventDefault()
   c.onmousedown = (e) => {
     if (api.live()) {
-      drag = true
-      if (!e.button && performance.now() - last > 280) {
+      drag = e.button === 2 || !api.driving()
+      api.aim(e)
+      if (!e.button && (api.driving() || performance.now() - last > 280)) {
         api.press('Click')
         last = performance.now()
       }
     }
   }
-  window.onmouseup = () => (drag = false)
+  window.onmouseup = () => {
+    drag = false
+    api.release()
+  }
   window.onmousemove = (e) => {
+    api.aim(e)
     if (api.live() && (drag || document.pointerLockElement)) api.look(e.movementX, e.movementY)
   }
   window.onblur = () => {

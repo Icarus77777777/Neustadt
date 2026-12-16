@@ -14,7 +14,9 @@ export function ambience(s, dt) {
   if (s.driving && v.motor) {
     step += dt
     if (step > 0.14) {
-      tone(54 + Math.abs(v.s) * 3, 0.34, 0.035)
+      if (v.kind === 'electric') {
+        if (Math.abs(v.s) > 0.12) tone(134 + Math.abs(v.s) * 12, 0.22, 0.012)
+      } else tone(54 + Math.abs(v.s) * 3, 0.34, 0.035)
       step = 0
     }
   } else if (!s.driving) {
@@ -31,12 +33,4 @@ export function ambience(s, dt) {
       rain = 0.1
     }
   }
-}
-export function glass(s) {
-  let el = document.querySelector('#rain')
-  el.hidden = !s.wet || !s.driving
-  if (el.hidden) return
-  el.style.opacity = s.wet * 0.9
-  el.style.backgroundPosition = '0 ' + Math.round(s.time * 40) + 'px'
-  el.style.maskImage = s.v.wipe ? 'radial-gradient(ellipse at 45% 60%,transparent 42%,black 53%)' : 'none'
 }
