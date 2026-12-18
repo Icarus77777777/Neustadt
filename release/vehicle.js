@@ -47,21 +47,23 @@ export function fits(v) {
   )
 }
 export function blocked(s) {
-  return s.doors
-    ? 'Hecktüren schließen'
-    : !s.secured && (s.rack.length || s.parcels.some((e) => e.loc === 'Transport'))
-      ? 'Regal sichern'
-      : !s.v.motor
-        ? s.v.kind === 'electric'
-          ? 'Antrieb einschalten'
-          : 'Zündung einschalten'
-        : !s.v.belt
-          ? 'Gurt anlegen'
-          : s.v.park
-            ? 'Handbremse lösen'
-            : s.v.fuel <= 0
-              ? 'Energie leer · Bergung im Pausenmenü'
-              : ''
+  return s.v.door || s.v.slide
+    ? 'Türen schließen · 2'
+    : s.doors
+      ? 'Hecktüren schließen'
+      : !s.secured && (s.rack.length || s.parcels.some((e) => e.loc === 'Transport'))
+        ? 'Regal sichern'
+        : !s.v.motor
+          ? s.v.kind === 'electric'
+            ? 'Antrieb einschalten'
+            : 'Zündung einschalten'
+          : !s.v.belt
+            ? 'Gurt anlegen'
+            : s.v.park
+              ? 'Handbremse lösen'
+              : s.v.fuel <= 0
+                ? 'Energie leer · Bergung im Pausenmenü'
+                : ''
 }
 export function drive(s, k, dt) {
   let v = s.v,

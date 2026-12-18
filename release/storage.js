@@ -1,3 +1,4 @@
+import { sites } from './streets.js'
 export const warn = () =>
   (document.querySelector('#warning').textContent = 'Speicherfehler – Stand prüfen, Sicherung exportieren!')
 export function valid(s) {
@@ -41,15 +42,45 @@ export function valid(s) {
     ].every(Number.isFinite)
   )
     return false
-  if (s.phase < 0 || s.phase > 6 || !Number.isInteger(s.phase) || (s.phase === 6 && !Array.isArray(s.bill)))
+  if (
+    s.phase < 0 ||
+    s.phase > 7 ||
+    (s.phase === 7 && ((!s.flat && !(s.commute && s.workVan && s.driving)) || !Array.isArray(s.bill))) ||
+    (s.gear != null && !Array.isArray(s.gear)) ||
+    (s.inside != null &&
+      (!Number.isInteger(s.inside) ||
+        s.inside < 33 ||
+        s.inside > 56 ||
+        !Number.isInteger(s.floor) ||
+        s.floor < 0 ||
+        s.floor > 3)) ||
+    !Number.isInteger(s.phase) ||
+    (s.phase === 6 && !Array.isArray(s.bill))
+  )
     return false
   if (
     !s.parcels.length ||
-    s.parcels.length > 12 ||
+    s.parcels.length > 41 ||
     !s.parcels.every(
-      (p) => p && Number.isInteger(p.n) && p.n >= 1 && p.n <= 7 && /^R?NS\d+$/.test(p.id) && p.loc && p.stage,
+      (p) =>
+        p &&
+        Number.isInteger(p.n) &&
+        p.n >= 1 &&
+        p.n < sites.length &&
+        p.n !== 8 &&
+        /^R?NS\d+$/.test(p.id) &&
+        p.loc &&
+        p.stage,
     )
   )
+    return false
+  const stacks = s.parcels.filter((p) => p.loc === 'Stapel')
+  if (stacks.length && (stacks.length !== 1 || s.phase !== 4 || !s.parcels.some((p) => p.loc === 'Hand')))
+    return false
+  const bins = s.parcels
+    .filter((p) => p.bin != null && ['Regal', 'Transport'].includes(p.loc))
+    .map((p) => p.bin)
+  if (new Set(bins).size !== bins.length || bins.some((i) => !Number.isInteger(i) || i < 0 || i > 39))
     return false
   const ids = new Set(s.parcels.map((p) => p.id))
   const slots = s.parcels.filter((p) => p.slot != null).map((p) => p.slot)
@@ -84,10 +115,16 @@ function decode(raw) {
   warn()
   return null
 }
+let active = 0
+export function profile(n = active) {
+  active = [0, 1, 2].includes(n) ? n : 0
+  return active
+}
+export const slotKey = (mode) => 'NS1:' + (active ? 'P' + active + ':' : '') + mode
 export function load(key) {
   for (let k of [key, key + '.bak'])
     try {
-      let s = decode(localStorage.getItem('NS1:' + k))
+      let s = decode(localStorage.getItem(slotKey(k)))
       if (s && s.mode === key) return s
     } catch {
       warn()
@@ -96,7 +133,7 @@ export function load(key) {
 export function save(s) {
   try {
     if (!valid(s)) throw Error()
-    let k = 'NS1:' + s.mode,
+    let k = slotKey(s.mode),
       old = localStorage.getItem(k)
     const next = JSON.stringify(s)
     if (old === next) return true
@@ -131,7 +168,7 @@ export async function archive(s) {
   return JSON.stringify(data)
 }
 export async function restore(file, modes) {
-  if (file.size > 5000000) throw Error()
+  if (file.size > 32000000) throw Error()
   let raw = await file.text()
   if (/[<>]/.test(JSON.stringify(JSON.parse(raw)))) throw Error()
   let s = JSON.parse(raw)

@@ -96,7 +96,7 @@ for (const detour of [false, true])
         z = Z
       }
     }
-console.log('OK · 32 Hin-/Rückwege, Sperrfläche, Stellplätze und Einbahnrichtungen')
+console.log('OK · 320 Hin-/Rückwege, Sperrfläche, Stellplätze und Einbahnrichtungen')
 const { save, load } = await import('../release/storage.js')
 let warning = {},
   data = new Map()
@@ -146,3 +146,65 @@ for (const damage of [
   assert(!valid(state))
 }
 console.log('OK · Fuhrpark, Routenplanung, Fächer, Belege und ungültige Positionen')
+const { events, rank } = await import('../release/tour.js')
+const { north, plaza } = await import('../release/streets.js')
+assert.equal(new Set(north.map((h) => h.name)).size, 72)
+for (const kind of Object.keys(fleet)) {
+  for (let i = 0; i < 180; i++) {
+    const a = (i * Math.PI) / 90
+    const v = { x: plaza.x + Math.sin(a) * 14, z: plaza.z + Math.cos(a) * 14, a: a - Math.PI / 2, kind }
+    assert(fits(v))
+  }
+}
+for (const mode of events)
+  for (let area = 0; area < 6; area++) {
+    const s = shift(mode, { count: 40, area })
+    assert(valid(s))
+    assert(s.parcels.length === 40 && new Set(s.parcels.map((p) => p.n)).size === 40)
+    let route = suggest(s)
+    assert(route.length === 40)
+    assert(Number.isFinite(plan({ ...s, parcels: route }).metres))
+    for (const p of route) move(s, p, 'Regal')
+    assert(valid(s))
+    assert.equal(new Set(route.map((p) => p.bin)).size, 40)
+    assert(valid(JSON.parse(JSON.stringify(s))))
+  }
+assert.equal(rank({ xp: 2000 }), 'Zustellprofi')
+let test = shift('Stammbezirk', { count: 1 })
+test.phase = 5
+test.doors = true
+p = current(test)
+move(test, p, 'Hand')
+p.stage = 'Zurückstellen'
+task(test, {}).fn()
+assert(p.retry && p.loc === 'Regal' && valid(test))
+p.stage = 'Rückgabe'
+move(test, p, 'Hand')
+task(test, {}).fn()
+assert.equal(p.stage, 'Rückfahrt')
+test.doors = false
+task(test, {}).fn()
+assert.equal(p.loc, 'Depot')
+assert(valid(test))
+console.log('OK · 66 große Touren, 72 neue Adressen, 540 Kreispositionen, Wiedervorlage und Rückgabe')
+
+for (const state of [false, 'left', 'right', true, 'slide']) {
+  const cargo = shift('Karriere')
+  cargo.phase = 5
+  cargo.doors = state === 'slide' ? false : state
+  cargo.v.slide = state === 'slide'
+  cargo.secured = false
+  cargo.x = 0
+  cargo.z = 4
+  move(cargo, cargo.parcels[0], 'Regal')
+  if (state !== 'slide' && state !== true) {
+    assert.equal(task(cargo, {}).text, 'Hecktüren öffnen')
+    task(cargo, {}).fn()
+  }
+  assert.equal(task(cargo, {}).text, 'Regal sichern')
+  task(cargo, {}).fn()
+  assert.equal(task(cargo, {}).text, state === 'slide' ? 'Schiebetür schließen' : 'Hecktüren schließen')
+  task(cargo, {}).fn()
+  assert.equal(task(cargo, {}).text, 'An Fahrertür einsteigen')
+}
+console.log('OK · Ladung sichern nach seitlichem Zugang und mit einzeln geöffneten Hecktüren')

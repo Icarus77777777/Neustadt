@@ -2,25 +2,107 @@ import { clock } from './scanner.js'
 import { links, sites, works, path } from './streets.js'
 import { current, pending, stops } from './tour.js'
 export function destination(s) {
-  return current(s)?.n ?? (pending(s) ? 8 : 0)
+  return s.commute ? 33 : (current(s)?.n ?? (pending(s) ? 8 : 0))
+}
+function atlas(ctx, s, selected = destination(s)) {
+  const goal = sites[selected],
+    v = s.v
+  const route = path(s, goal)
+  const X = (x) => 298 + x * 1.29,
+    Z = (z) => 719 + z * 1.29
+  ctx.fillStyle = '#15394a'
+  ctx.fillRect(0, 0, 960, 760)
+  for (let row = 0; row < 4; row++)
+    for (let col = 0; col < 5; col++) {
+      ctx.fillStyle = ['#306558', '#3b5965', '#446072', '#386563', '#4d695f'][(col + row) % 5]
+      ctx.fillRect(X(-101 + col * 54), Z(-270 - row * 80), 51, 82)
+    }
+  const line = (arr, w, color) => {
+    ctx.beginPath()
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = color
+    ctx.lineWidth = w
+    arr.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x), Z(z)))
+    ctx.stroke()
+  }
+  for (let { a, b } of links)
+    line(
+      [
+        [a.x, a.z],
+        [b.x, b.z],
+      ],
+      7,
+      '#78929d',
+    )
+  line([[v.x, v.z], ...route], 6, '#ffd23e')
+  if (s.detour)
+    line(
+      [
+        [-7, works.z],
+        [7, works.z],
+      ],
+      7,
+      '#ec5339',
+    )
+  ctx.textAlign = 'center'
+  const dot = (x, z, r, c) => {
+    ctx.beginPath()
+    ctx.fillStyle = c
+    ctx.arc(X(x), Z(z), r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  const ids = [...new Set(s.parcels.map((p) => p.n))]
+  for (const [j, id] of [...ids, 8, 0].entries()) {
+    let [x, z] = sites[id]
+    dot(x, z, 12, id === selected ? '#ffcd28' : '#f4f3df')
+    ctx.font = 'bold 15px system-ui'
+    ctx.fillStyle = '#102739'
+    ctx.fillText(id === 8 ? 'P' : id === 0 ? 'D' : j + 1, X(x), Z(z) + 5)
+  }
+  dot(v.x, v.z, 6, '#14d9ef')
+  ctx.fillStyle = '#0d273b'
+  ctx.fillRect(573, 0, 387, 760)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#ffc72e'
+  ctx.font = 'bold 19px system-ui'
+  ctx.fillText('NEUSTADT   /   ' + ids.length + ' STOPPS', 600, 50)
+  ctx.fillStyle = 'white'
+  ctx.font = 'bold 27px system-ui'
+  ctx.fillText(stops[selected][0], 600, 97, 331)
+  ctx.fillStyle = '#aad1d5'
+  ctx.font = '20px system-ui'
+  ctx.fillText(stops[selected][2], 600, 127)
+  let offset = Math.max(0, Math.min(ids.length - 10, ids.indexOf(selected) - 2))
+  ids.slice(offset, offset + 10).forEach((n, j) => {
+    ctx.fillStyle = n === selected ? '#ffcc39' : '#e3eff4'
+    ctx.font = 'bold 21px system-ui'
+    ctx.fillText(offset + j + 1 + '   ' + stops[n][0], 600, 184 + j * 48, 330)
+  })
+  ctx.fillStyle = '#a1ccda'
+  ctx.font = '19px system-ui'
+  ctx.fillText('D   Depot      P   Packstation', 600, 706)
+  ctx.fillText('●   Standort     ━   Route', 600, 735)
 }
 export function drawMap(ctx, s, full = false) {
+  if (full) return atlas(ctx, s)
   let w = ctx.canvas.width,
     h = ctx.canvas.height,
     v = s.v,
     n = destination(s),
     goal = sites[n],
     route = path(s, goal)
-  let k = full ? Math.min(w / 224, h / 196) : s.v.zoom ? 8 : 3.3
+  let k = full ? Math.min(w / 380, h / 572) : s.v.zoom ? 8 : 3.3
   ctx.fillStyle = '#15394a'
   ctx.fillRect(0, 0, w, h)
   ctx.save()
   ctx.translate(w / 2, h * (full ? 0.52 : 0.6))
   if (!full) ctx.rotate(v.a)
   ctx.scale(k, k)
-  ctx.translate(full ? -20 : -v.x, full ? 72 : -v.z)
+  ctx.translate(full ? -20 : -v.x, full ? 252 : -v.z)
   ctx.lineCap = 'square'
-  for (let { a, b, width } of links) {
+  for (let { a, b, width, length } of links) {
+    if (Math.abs(a.x - v.x) > length + w / k || Math.abs(a.z - v.z) > length + w / k) continue
     ctx.strokeStyle = '#4e7281'
     ctx.lineWidth = width * 0.66
     ctx.beginPath()
@@ -49,20 +131,12 @@ export function drawMap(ctx, s, full = false) {
     ctx.fillRect(-6, works.z - 2, 12, 4)
   }
   for (let [i, [a, b]] of sites.entries()) {
+    if (i > 8 && i !== n && !s.parcels.some((p) => p.n === i)) continue
+    if (Math.hypot(a - v.x, b - v.z) * k > w) continue
     ctx.fillStyle = n === i ? '#ffcb32' : 'white'
     ctx.beginPath()
     ctx.arc(a, b, full ? 2.1 : 9 / k, 0, 7)
     ctx.fill()
-    if (full) {
-      ctx.font = 'bold 4.5px sans-serif'
-      ctx.textAlign = 'left'
-      ctx.fillText(stops[i][0], a + 4, b - 3, 33)
-      if (i !== 2) {
-        ctx.font = '3.5px sans-serif'
-        ctx.fillStyle = '#d3ecf2'
-        ctx.fillText(stops[i][2], a + 4, b + 1, 33)
-      }
-    }
   }
   ctx.translate(v.x, v.z)
   ctx.rotate(-v.a)
@@ -123,11 +197,7 @@ export function navigatorPanel(s, panel, play, save) {
       b.onclick = () => {
         draw()
         let c = el('atlas').getContext('2d')
-        c.strokeStyle = '#ff8267'
-        c.lineWidth = 4
-        c.beginPath()
-        c.arc(480 + ((sites[i][0] - 20) * 760) / 196, 395.2 + ((sites[i][1] + 72) * 760) / 196, 22, 0, 7)
-        c.stroke()
+        atlas(c, s, i)
         el('atlas').scrollIntoView()
       }
     }
@@ -157,7 +227,7 @@ export function suggest(s) {
   const cache = new Map(),
     lengths = new Map()
   function length(a, b) {
-    const k = a * 10 + b
+    const k = a * 100 + b
     if (!lengths.has(k)) lengths.set(k, leg(s, a, b))
     return lengths.get(k)
   }
@@ -178,6 +248,16 @@ export function suggest(s) {
     }
     cache.set(key, best)
     return best
+  }
+  if (ids.length > 10) {
+    let order = [],
+      here = 0
+    while (ids.length) {
+      ids.sort((a, b) => Number(first.has(b)) - Number(first.has(a)) || length(here, a) - length(here, b))
+      here = ids.shift()
+      order.push(...s.parcels.filter((p) => p.n === here))
+    }
+    return order
   }
   const result = choose(0, ids)
   return result.order.flatMap((i) => s.parcels.filter((p) => p.n === i))
@@ -200,5 +280,6 @@ export function plan(s) {
     distance += leg(s, here, 8)
     here = 8
   }
-  return { estimates, metres: Math.round(distance + leg(s, here, 0)) }
+  time += travelMinutes(s, leg(s, here, 0))
+  return { estimates, end: clock(time), metres: Math.round(distance + leg(s, here, 0)) }
 }

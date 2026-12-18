@@ -1,10 +1,28 @@
 # Neustadt · Bedienung
 
+## Neu in Version 2
+
+**Stammbezirk** bietet einen direkten Einstieg in den Norden. Wähle die Plattenbausiedlung und zwei Stopps. Die Tour beginnt am Kastanienring. Wähle vorher ein Speicherprofil. Die Karriere führt ab dem dritten Arbeitstag in den Norden. Für die spätere Tourwahl steigt das Limit bei 120 EP von 25 auf 40 Stopps.
+
+| Taste | Einsatz |
+|---|---|
+| 1 | Handscanner öffnen. Zum eigentlichen Scan die linke Umschalttaste verwenden. |
+| 2 | Im Stand im oder direkt am Transporter die Fahrzeugfunktionen öffnen. Heck links und rechts sind einzeln bedienbar. Für die Ladebrücke beide öffnen. F am Heck öffnet bei der Beladung beide auf einmal. |
+| 3 | Am Band mit einem Paket in der Hand ein zweites auflegen oder zurücklegen. Zusammen höchstens 14 kg, mit Handschuhen 22 kg. |
+| 4 | Am Spind die Jacke wechseln, am Automaten fünf Minuten Kaffeepause machen oder bei der Schadensannahme Ware aufs Band zurückgeben. |
+| 5 | Bei Frost zu Fuß vor der Motorhaube die Scheibe freikratzen. |
+| Tab | Tour planen und beim Beladen für das gehaltene Paket einen Regalplatz wählen. |
+| X / F | Blick zum Ziel ausrichten und die angezeigte Aktion ausführen. |
+
+Klingele am Ziel. In Mehrfamilienhäusern gehst du zum Aufzug, bei Ausfall rechts zur Treppe. Im Büro führt der Lieferanteneingang zum Empfang. Folge nach der Übergabe dem Hinweis zur Straße. Trage bei Abwesenheit auf der Karte den tatsächlich vereinbarten Abholort ein.
+
+Für die optionale Heimfahrt vor Kastanienring 2 vollständig anhalten und mit **F** aussteigen. In der Wohnung nacheinander umziehen, essen und schlafen. Bei niedriger Bildrate die Auflösung reduzieren und Echtzeitschatten ausschalten.
+
 ## Start
 
 Das entpackte Verzeichnis ist die fertige, statische Webanwendung. Die Datei `index.html` muss zusammen mit den JavaScript-Modulen, `style.css` und dem lokalen Three.js im gleichen Ordner bleiben. Ein aktueller Desktopbrowser mit WebGL 2, Tastatur und Maus wird benötigt.
 
-Für GitHub Pages den gesamten Inhalt des ZIP in das gewünschte Veröffentlichungsverzeichnis übernehmen. Es ist kein Build nötig. Bei einem Projekt-Unterpfad wie `/Neustadt/` wird die Startseite direkt dort geladen. Ein Doppelklick auf eine Datei kann wegen der ES-Module scheitern. Ein HTTP-Test ist im entpackten Ordner mit `python3 -m http.server 8080` und `http://localhost:8080/` möglich. [Online spielen](https://icarus77777777.github.io/Neustadt/).
+Für GitHub Pages den gesamten Inhalt des ZIP in das gewünschte Veröffentlichungsverzeichnis übernehmen. Es ist kein Build nötig. Bei einem Projekt-Unterpfad wie `/Neustadt/` wird die Startseite direkt dort geladen. Ein Doppelklick auf eine Datei kann wegen der ES-Module scheitern. Ein HTTP-Test ist im entpackten Ordner mit `python3 -m http.server 8080` und `http://localhost:8080/` möglich. [Neustadt 2 online spielen](https://icarus77777777.github.io/Neustadt/).
 
 ## Erste Schicht
 

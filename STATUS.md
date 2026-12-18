@@ -1,6 +1,14 @@
 # Neustadt · Stand der Überarbeitung
 
-## Aktueller spielbarer Stand
+## Version 2 · Nordstadt
+
+Basis ist main bei 22e6451. Der Ordner release entspricht dem Inhalt von gh-pages. Firefox und Chromium haben die Nordtour mit Heimfahrt und die Acht-Paket-Schicht bis Tag 2 abgeschlossen. Die Tests für den Empfang und die Auswahl des Abholorts sind ebenfalls bestanden. Grenzen und Prüfverfahren stehen in PRUEFBERICHT.md.
+
+Nächste Abnahme für eine Fortsetzung ist eine komplette lange Nordtour mit 40 Sendungen, anschließend die Verkehrssimulation. Die Hecktüren sind jetzt einzeln über Taste 2 bedienbar. Das Öffnen beider Türen mit F bleibt beim Laden möglich. Nach der seitlichen Entnahme zeigt die Aktionszeile bei verbleibender Ladung zuerst die Regalsicherung an. Für Änderungen an Innenräumen zuerst Pruefung/stadt.cjs, für die durchgehende Schicht Pruefung/nord.cjs ausführen.
+
+Die Erweiterung baut auf dem veröffentlichten Commit 22e6451 auf. 72 zusätzliche Ziele im Norden, 144 Gebäude, 320 Netzprüfungen, 11 zusätzliche Tagesvarianten, Wohnung und Mehrfamilienhaus sind im Projekt integriert. Für einen direkten Einstieg „Stammbezirk“ auswählen. Die Tasten 1, 2 und 3 öffnen Scanner und Fahrzeugbedienung bzw. stapeln am Förderband. Im Tablet kann mit einem Paket in der Hand der Regalplatz gewählt werden. Chromium hat beim Kastanienring Klingel, Aufzug, Unterschrift und Rückweg sowie die Wohnung bis zum nächsten Tag geprüft. Die 8-Paket-Prüftour blieb bis Tag 2 spielbar. Die zweiteilige Nordtour testet zusätzlich den Weg bei defektem Aufzug.
+
+## Historischer Stand der ersten Veröffentlichung
 
 Die statische Fassung startet im ZIP über `index.html`. Im Entwicklungsprojekt liegt derselbe Spielcode unter `release/`. Start, Steuerung und Fahrzeugwahl stehen in BEDIENUNG.md. Die Übersicht FEATURES.md unterscheidet aktuelle Prüfungen, historische Nachweise und noch offene Wünsche.
 

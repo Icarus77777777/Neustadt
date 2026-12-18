@@ -1,8 +1,39 @@
+# Neustadt 2 · Prüfergebnisse
+
+[Galerie mit 15 neuen Browserbildern](Bilder/index.html) · [Spielanleitung](release/BEDIENUNG.md)
+
+## Spielablauf
+
+- Firefox und Chromium haben die Acht-Paket-Tour Neustadt 01 mit 109 Euro und die Nordtour am Kastanienring bis Tag 2 abgeschlossen. Die Nordtour umfasst Stapeln, Platzwahl, Neuladen, zwei Wohnhäuser mit Aufzug bzw. Treppe, Unterschriften, Rückfahrt, Andocken, Privatfahrt und Wohnung.
+- Die langen Prüfungen steuern die Zeit im Browser und lassen im Modus ?quick viele Zwischenbilder aus. Die kurze Karriereschicht lief auch mit laufender Bildausgabe. Die langen Prüfungen eignen sich deshalb zur Kontrolle der Abläufe, für die Grafik dienen eigene Messungen und Bilder.
+- Chromium prüfte mit vorbereiteten Spielständen den Lieferanteneingang, Empfang, das Ablehnen eines falschen Abholorts und die richtige Benachrichtigung. Firefox prüfte die Hauptschalter im Cockpit, Navigation, Aussteigen und Wetter. Das ist keine Abnahme jedes möglichen Spielszenarios.
+- Der Logiktest umfasst 320 Streckenprüfungen, 66 Tourkonfigurationen mit je 40 Aufträgen, 540 Fahrzeugpositionen am Kreisverkehr, Spielstände und Abrechnung. Eine komplette 40er-Schicht wurde nicht durchgespielt.
+
+## Separate Hecktüren
+
+Chromium öffnete links, lud den Stand neu und prüfte den fortbestehenden Türzustand. Beim Versuch, gleichzeitig die Schiebetür zu öffnen, blieb das Heck unverändert. Anschließend wurden rechts geöffnet und beide Seiten einzeln geschlossen. Der Logiktest prüft fünf Ausgangslagen mit ungesicherter Ladung. Auch nach seitlichem Zugang muss vor dem Einsteigen das Regal gesichert werden.
+
+## Leistung
+
+Softwaregrafik bei 1280 × 720, jeweils rund fünf Sekunden am Hof und auf der Fahrt mit Spiegeln. Firefox erreichte 23,5 und 19,8 Bilder pro Sekunde, mit reduzierter Auflösung 58 und 39,4. Chromium erreichte bei reduzierter Auflösung vor der letzten Sichtweitenänderung nur 16,6 und 6,4. Diese Messungen entstanden während der Entwicklung ohne optionale Echtzeitschatten. Die Bildrate hängt stark von der Grafikbeschleunigung ab.
+
+## Grenzen dieser Ausgabe
+
+Fahrzeuge folgen festen Strecken. Überholen und Stau sind nicht dynamisch simuliert. Fassaden und Innenräume wiederholen sich. Etagen wechseln ohne durchgehende Kabinenfahrt. Die Transporter teilen das Cockpit. Wetter, Gespräche, Privatleben und Karriere sind vereinfacht. Eine Begleitung durch Auszubildende, individuelle Innenräume für alle Gebäude und eine vollständige Fahrwerkssimulation fehlen.
+
+## Prüfungen wiederholen
+
+Im entpackten Ordner mit Node.js den Befehl `node Pruefung/logic.mjs` ausführen. Für Browserläufe zusätzlich Playwright und passende Browser installieren. Das Spiel über HTTP starten und die Startadresse als Umgebungsvariable URL setzen. Für Chromium die ausführbare Datei über CHROMIUM angeben. Für Firefox ist eine grafische Sitzung nötig. Die Skripte nord.cjs und gesamt.cjs prüfen Schichten, stadt.cjs verwendet Chromium für einzelne Situationen. Die Anwendung selbst braucht diese Werkzeuge nicht.
+
+---
+
+## Archiv der früheren Veröffentlichung
+
 # Neustadt · Prüfbericht
 
 Die Grundlage war die bestehende Three.js-Fassung aus Commit `ee11472`. Der spielbare Quellcode liegt direkt neben der Startseite. Die Tests liefen über HTTP in isolierten Browserprofilen mit Playwright und WebGL 2. Die Hauptprüfung nutzte Firefox mit Softwaregrafik auf einem virtuellen Linux-Bildschirm. Eine kurze Karriereschicht lief zusätzlich in Chromium. Sie haben keine bestehenden Nutzerprofile verändert.
 
-[Vergleichsbilder öffnen](Bilder/index.html) · [Bedienung](BEDIENUNG.md)
+[Vergleichsbilder öffnen](Bilder/index.html) · [Bedienung](release/BEDIENUNG.md)
 
 ## 1 · Beschriftungen und Wohnhäuser
 

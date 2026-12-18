@@ -1,10 +1,15 @@
 const { firefox } = require('playwright')
 const assert = require('node:assert/strict')
 ;(async () => {
-  let b = await firefox.launch({
-    headless: false,
-    firefoxUserPrefs: { 'webgl.force-enabled': true, 'gfx.webrender.software': true },
-  })
+  let b = process.env.CHROMIUM
+    ? await require('playwright').chromium.launch({
+        executablePath: process.env.CHROMIUM,
+        args: ['--enable-unsafe-swiftshader'],
+      })
+    : await firefox.launch({
+        headless: false,
+        firefoxUserPrefs: { 'webgl.force-enabled': true, 'gfx.webrender.software': true },
+      })
   let errors = []
   try {
     for (let name of ['Tag', 'Nacht', 'Regen']) {

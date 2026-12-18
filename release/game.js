@@ -1,3 +1,7 @@
+import { green, signalsAt } from './traffic.js'
+import { events, rank, seasons, emptyShelf, shelfLimit } from './tour.js'
+import { quarters } from './streets.js'
+import { drawMap } from './navigation.js'
 import { approach } from './footway.js'
 import { aim, focus } from './cockpit.js'
 import { navigatorPanel, plan, suggest } from './navigation.js'
@@ -6,7 +10,7 @@ let horn = false,
 import { sites } from './streets.js'
 import { shift, hand, current, pending, move, stops, addr, book } from './tour.js'
 import { ambience } from './weather.js'
-import { load, save, photo, warn, archive, restore } from './storage.js'
+import { profile, slotKey, load, save, photo, warn, archive, restore } from './storage.js'
 import { clock, tone } from './scanner.js'
 import { keys, bind, names, install, clear, pretty } from './input.js'
 import { drive, local, inside, blocked, fleet, spec, anchor } from './vehicle.js'
@@ -63,7 +67,7 @@ function panel(name, title, content) {
   clear()
   if (document.pointerLockElement) document.exitPointerLock?.()
   menu.hidden = false
-  menu.className = ''
+  menu.className = name === 'report' || title.startsWith('Handscanner') ? 'handheld' : ''
   $('hud').hidden = true
   menu.innerHTML =
     '<article><small>Neustadt　/　' + s.mode + '</small><h2>' + title + '</h2>' + content + '</article>'
@@ -72,6 +76,7 @@ const btn = (id, t, c = '') => '<button class="' + c + '" id="' + id + '">' + t 
 const on = (id, fn) => ($(id).onclick = fn)
 const modes = [
   'Karriere',
+  ...events,
   'Neustadt 01',
   'Zufallstour',
   'Nachtschicht',
@@ -98,11 +103,40 @@ function home(mode = 'Karriere') {
     btn('new', 'Neue Schicht', old ? 'ghost' : 'primary') +
     btn('options', 'Steuerung & Optionen', 'ghost') +
     btn('import', 'Sicherung laden', 'ghost') +
+    '<div style="display:flex;gap:6px;max-width:325px">' +
+    btn('profiles', 'Profil ' + (1 + profile()), 'ghost') +
+    btn('help', 'Spielhilfe', 'ghost') +
+    '</div>' +
     '</header><footer>Maus & Tastatur　 /　 Lokal gespeichert</footer>'
+  on('profiles', () => {
+    panel(
+      'profiles',
+      'Profil wählen',
+      [0, 1, 2]
+        .map((n) => btn('profile' + n, 'Profil ' + (n + 1), n === profile() ? 'primary' : ''))
+        .join('') +
+        '<p>Jedes Profil hat eigene Touren und Sicherungen. Nach dem Öffnen des Spiels ist Profil 1 aktiv.</p>',
+    )
+    for (let n = 0; n < 3; n++)
+      on('profile' + n, () => {
+        profile(n)
+        home(mode)
+      })
+  })
+  on('help', () => {
+    panel(
+      'help',
+      'Deine erste Tour',
+      '<p>Starte in der Karriere mit einem Expresspaket. Für die neuen Straßen wähle Stammbezirk und zwei Stopps am Kastanienring.</p><p><b>WASD</b> gehen und fahren · <b>X</b> Ziel ansehen · <b>F</b> ausführen. Die Aktionszeile zeigt die nächste Aufgabe.</p><p><b>1</b> Handscanner-Menü · <b>2</b> Fahrzeug bedienen · <b>3</b> zweiten Karton auflegen · <b>4</b> Spind oder Kaffee. Mit <b>Tab</b> kannst du die Tour sortieren und den Regalplatz bestimmen.</p><p>Im Wagen auf Start, Gurt und Handbremse klicken oder <b>I U B</b> drücken. Am Ziel mit S bremsen und F aussteigen. Mit linker Umschalttaste scannen, dann klicken. Im Haus mit X um die Ecken navigieren.</p>' +
+        btn('back', 'Zurück', 'primary'),
+    )
+    on('back', () => home(mode))
+  })
   $('mode').onchange = (e) => home(e.target.value)
   if (old) on('resume', () => start(old))
   on('new', () => {
-    if (!old || confirm('Bisherigen Stand in ' + mode + ' ersetzen?')) start(shift(mode))
+    if (!old || confirm('Bisherigen Stand in ' + mode + ' ersetzen?'))
+      events.includes(mode) ? briefing(mode) : start(shift(mode))
   })
   on('import', () => {
     let file = document.createElement('input')
@@ -123,7 +157,7 @@ function home(mode = 'Karriere') {
 function start(data) {
   if (!data.city) {
     try {
-      localStorage.setItem('NS1:' + data.mode + '.vorStadt', JSON.stringify(data))
+      localStorage.setItem(slotKey(data.mode) + '.vorStadt', JSON.stringify(data))
     } catch {
       warn()
       return
@@ -150,6 +184,11 @@ function start(data) {
     }
   }
   s = data
+  for (const id of s.rack) {
+    const p = s.parcels.find((e) => e.id === id)
+    p.bin ??= emptyShelf(s)
+  }
+  for (const p of s.parcels.filter((p) => p.loc === 'Transport')) p.bin ??= emptyShelf(s)
   s.v.s = 0
   s.v.reverse = false
   if (s.phase === 6) return bill()
@@ -218,6 +257,16 @@ function pause(blur = false) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   })
   on('reset', () => {
+    if (s.commute) {
+      Object.assign(s.v, { x: 0, z: -8, a: 0, s: 0, park: false, motor: true, belt: true, fuel: 100 })
+      return resume()
+    }
+    if (s.inside || s.flat) {
+      s.x = 400
+      s.z = 403
+      s.a = 0
+      return resume()
+    }
     let v = s.v
     Object.assign(v, {
       x: 0,
@@ -258,6 +307,7 @@ function options(back) {
         ['contrast', 'Hoher Kontrast'],
         ['large', 'Große Scanneranzeige'],
         ['low', 'Reduzierte Auflösung'],
+        ['shadows', 'Echtzeitschatten · hohe Grafiklast'],
         ['fps', 'FPS anzeigen'],
       ]
         .map(
@@ -325,6 +375,72 @@ function bill() {
       '</div>',
   )
   on('next', () => start(shift(s.mode, s)))
+  menu
+    .querySelector('article')
+    .insertAdjacentHTML(
+      'beforeend',
+      btn('equipment', 'Ausrüstung · ' + rank(s)) + btn('evening', 'Feierabend zu Hause'),
+    )
+  menu
+    .querySelector('article')
+    .insertAdjacentHTML('beforeend', btn('rideHome', 'Mit dem Privatauto heimfahren'))
+  on('rideHome', () => {
+    s.workVan = s.v
+    Object.assign(s, {
+      commute: true,
+      phase: 7,
+      driving: true,
+      a: 0,
+      pitch: -0.32,
+      time: Math.max(s.time, 1065),
+      v: { x: 0, z: -8, a: 0, s: 0, belt: true, motor: true, park: false, fuel: 100 },
+    })
+    resume('Heimfahrt zum Kastanienring 2 · mit S bremsen und F aussteigen')
+  })
+  if (s.mode === 'Karriere' && s.day >= 2) {
+    menu.querySelector('article').insertAdjacentHTML('beforeend', btn('pickDay', 'Morgige Tour planen'))
+    on('pickDay', () => {
+      const max = s.xp >= 120 ? 40 : 25
+      panel(
+        'shop',
+        rank(s) + ' · Tag ' + (s.day + 1),
+        '<label>Bezirk<select id="nextArea">' +
+          quarters
+            .map(
+              (q, i) =>
+                '<option value="' + i + '" ' + (i === s.area ? 'selected' : '') + '>' + q + '</option>',
+            )
+            .join('') +
+          '</select></label><label>Stopps<input id="length" type="number" min="1" max="' +
+          max +
+          '" value="' +
+          (s.count || 6) +
+          '"></label><p>Bis zu ' +
+          max +
+          ' Stopps. Mit 120 EP werden längere Touren bis 40 Stopps freigeschaltet.</p>' +
+          btn('taskApply', 'Übernehmen', 'primary') +
+          btn('back', 'Zurück'),
+      )
+      on('taskApply', () => {
+        s.area = +$('nextArea').value
+        s.count = Math.max(1, Math.min(max, Math.floor(+$('length').value) || 1))
+        bill()
+      })
+      on('back', bill)
+    })
+  }
+  on('equipment', shop)
+  on('evening', () => {
+    s.flat = true
+    s.x = 400
+    s.z = 404
+    s.phase = 7
+    s.a = 0
+    s.pitch = -0.1
+    s.time = Math.max(1080, s.time + 15)
+    save(s)
+    play()
+  })
   on('home', () => home(s.mode))
 }
 function tablet() {
@@ -359,7 +475,13 @@ function tablet() {
     'tablet',
     'Tour · ' + clock(s.time),
     btn('continue', 'Zurück', 'primary') +
+      btn('phone', 'Handscanner') +
+      btn('planMap', 'Stadtplan') +
       '<p>' +
+      rank(s) +
+      ' · ' +
+      seasons[s.season || 0] +
+      ' · ' +
       s.date +
       '　·　' +
       (s.rain ? 'Regen' : s.ice ? 'Glätte' : 'Trocken') +
@@ -369,11 +491,30 @@ function tablet() {
       spec(s.v).capacity +
       ' kg</p>' +
       choose +
+      (edit && hand(s)
+        ? '<label>Regalplatz<select id="bin">' +
+          Array.from({ length: shelfLimit(s) }, (_, i) =>
+            s.parcels.some((e) => e.loc === 'Regal' && e.bin === i)
+              ? ''
+              : '<option value="' +
+                i +
+                '" ' +
+                (i === (hand(s).bin ?? emptyShelf(s)) ? 'selected' : '') +
+                '>' +
+                (i % 2 ? 'Rechts' : 'Links') +
+                ' · ' +
+                (Math.floor(i / 2) + 1) +
+                '</option>',
+          ).join('') +
+          '</select></label>'
+        : '') +
       '<p>' +
       (edit
         ? 'Rundfahrt ca. ' +
           preview.metres +
-          ' m · geschätzte Ankunft ab jetzt. Express zuerst. Letztes Paket zuerst laden.<div class="buttons">' +
+          ' m · voraussichtliche Rückkehr ' +
+          preview.end +
+          ' Uhr. Express zuerst. Letztes Paket zuerst laden.<div class="buttons">' +
           btn('optimize', 'Route vorschlagen') +
           btn('district', 'Nach Bezirk sortieren') +
           '</div>'
@@ -402,9 +543,11 @@ function tablet() {
         )
         .join('') +
       (edit && s.rack.length && !hand(s) ? btn('unload', 'Oberstes Paket zurücklegen') : '') +
-      '<p>' +
+      '<p class="proof">' +
       s.proof
-        .map((e) => clock(e.time) + ' · ' + e.id + ' · ' + e.kind + (e.photo ? btn('pic', 'Foto') : ''))
+        .map(
+          (e, i) => clock(e.time) + ' · ' + e.id + ' · ' + e.kind + (e.photo ? btn('pic' + i, 'Foto') : ''),
+        )
         .join('<br>') +
       '</p><div id="picture"></div><label>Notiz zum aktuellen Ziel<input id="note"></label>' +
       (s.mode === 'Neustadt 01'
@@ -413,6 +556,22 @@ function tablet() {
           '></label>'
         : ''),
   )
+  if ($('bin'))
+    $('bin').onchange = (e) => {
+      hand(s).bin = +e.target.value
+      save(s)
+    }
+  on('phone', device)
+  on('planMap', () => {
+    panel(
+      'tablet',
+      'Stadtplan · ' + (current(s) ? addr(current(s)) : 'Depot'),
+      btn('back', 'Zur Tour') +
+        '<canvas width="960" height="760" id="tourMap" style="display:block;width:100%;height:62vh;object-fit:contain"></canvas>',
+    )
+    drawMap($('tourMap').getContext('2d'), s, true)
+    on('back', tablet)
+  })
   if (assignable)
     $('vanChoice').onchange = (e) => {
       s.v.kind = e.target.value
@@ -479,17 +638,18 @@ function tablet() {
       s.full = e.target.checked
       save(s)
     }
-  if ($('pic'))
-    on('pic', async () => {
-      try {
-        let img = new Image()
-        img.width = 320
-        img.src = await photo(s.proof.find((e) => e.photo).photo)
-        $('picture').replaceChildren(img)
-      } catch {
-        warn()
-      }
-    })
+  for (const [i, entry] of s.proof.entries())
+    if (entry.photo)
+      on('pic' + i, async () => {
+        try {
+          let img = new Image()
+          img.width = 320
+          img.src = await photo(entry.photo)
+          $('picture').replaceChildren(img)
+        } catch {
+          warn()
+        }
+      })
   on('continue', play)
   s.parcels.forEach((p, i) => {
     if ($('up' + i))
@@ -553,6 +713,42 @@ async function snap(p) {
   }
 }
 const api = {
+  sleep: () => start(shift(s.mode, s)),
+  card(p) {
+    let target = p.returnDepot ? 'Depot Nord' : 'Packstation 01'
+    panel(
+      'card',
+      'Benachrichtigung',
+      '<p>' +
+        addr(p) +
+        ' · ' +
+        stops[p.n][1] +
+        '</p><p>' +
+        p.id +
+        ' · ' +
+        clock(s.time) +
+        '</p><label>Abholort<select id="pickPlace"><option>Bitte wählen</option><option>Depot Nord</option><option>Packstation 01</option></select></label><p id="note">Geplant · ' +
+        target +
+        '</p>' +
+        btn('write', 'Einwerfen', 'primary') +
+        btn('back', 'Zurück'),
+    )
+    on('back', () => resume())
+    on('write', () => {
+      if ($('pickPlace').value !== target) {
+        $('note').textContent = 'Falscher Abholort · ' + target + ' eintragen'
+        return
+      }
+      p.stage = p.returnDepot ? 'Rückgabe' : 'Einladen'
+      s.proof.push({ id: p.id, time: s.time, kind: 'Karte · ' + target, synced: !s.offlineUntil })
+      tone(370, 0.17)
+      resume()
+    })
+  },
+  choice,
+  manual,
+  intercom,
+  elevator,
   bill,
   exit,
   snap,
@@ -587,6 +783,68 @@ function press(k) {
   let v = s.v,
     a = task(s, api),
     h = hand(s)
+  if ((s.inside || s.flat) && ['KeyG', 'KeyO', 'KeyT'].includes(k)) return
+  if (k === 'Digit5' && !s.driving && s.frost && near(anchor(v, 0, -2.62), 2.6)) {
+    s.frost = false
+    s.time += 2
+    tone(1275, 0.26, 0.04)
+    return resume('Scheibe freigekratzt')
+  }
+  if (k === 'Digit4' && !s.driving) {
+    if (near([-18.62, 10.3], 2.2)) {
+      s.stamina = 100
+      s.time += 5
+      s.coffee = true
+      return resume('Kaffeepause · 5 Minuten')
+    }
+    if (near([-17, 6.6], 3)) {
+      s.uniform = !s.uniform
+      tone(230)
+      return resume(s.uniform ? 'Dienstjacke angezogen' : 'Jacke im Spind verstaut')
+    }
+    if (near([12, 7], 3.2) && h && s.phase === 4) {
+      move(s, h, 'Band')
+      for (let p of s.parcels.filter((e) => e.loc === 'Stapel')) move(s, p, 'Band')
+      s.selected = null
+      return resume('Sendung zur Prüfung zurück auf dem Band')
+    }
+    return msg('Im Depot am Spind, Kaffeeautomaten oder der Schadensannahme verwenden')
+  }
+  if (k === 'Digit3' && s.phase === 4) {
+    let other = s.parcels.find((p) => p.loc === 'Stapel')
+    if (!near([-2, 7.2], 2.4) || !h) return msg('Mit einem Karton ans Förderband gehen')
+    if (other) move(s, other, 'Band')
+    else {
+      const second = s.parcels.filter((p) => p.loc === 'Band').at(-1)
+      if (!second || h.kg + second.kg > (s.gear?.includes('Handschuhe') ? 22 : 14))
+        return msg('Kein passender kleiner Karton am Band')
+      move(s, second, 'Stapel')
+    }
+    save(s)
+    return msg(other ? 'Zweiter Karton zurückgelegt' : 'Zwei Kartons · zusammen einladen')
+  }
+  if (s.commute && ['KeyF', 'KeyT'].includes(k)) {
+    if (Math.hypot(v.x, v.z + 218) > 6 || Math.abs(v.s) > 0.12) return msg('Vor Kastanienring 2 anhalten')
+    Object.assign(s, {
+      flat: true,
+      commute: false,
+      driving: false,
+      x: 400,
+      z: 403.5,
+      a: 0,
+      pitch: -0.1,
+      v: s.workVan,
+    })
+    delete s.workVan
+    return resume()
+  }
+  if (s.commute && ['Digit2', 'Click', 'KeyM'].includes(k)) return
+  if (k === 'Digit2') {
+    if (s.inside || s.flat || (!s.driving && !near([v.x, v.z], 4.6))) return msg('Gehe zum Transporter')
+    if (Math.abs(v.s) > 0.03) return msg('Erst anhalten')
+    return vehiclePanel()
+  }
+  if (k === 'Digit1') return device()
   if (k === 'Tab') {
     tablet()
     keys.Tab = true
@@ -678,9 +936,23 @@ function press(k) {
     } else msg('Zum Laden ans Fahrerhaus gehen')
   } else if (k === 'KeyR' && h) s.turn = ((s.turn || 0) + Math.PI / 2) % (2 * Math.PI)
   else if (k === 'KeyG' && h) {
+    const stacked = s.parcels.find((e) => e.loc === 'Stapel')
+    if (stacked) {
+      stacked.x = s.x
+      stacked.z = s.z
+      move(s, stacked, 'Boden')
+      save(s)
+      return msg('Oberer Karton abgelegt')
+    }
     let x = s.x - 0.8 * Math.sin(s.a),
       z = s.z - 0.8 * Math.cos(s.a)
-    if (h !== (current(s) || pending(s)) && s.phase === 5 && near(anchor(v, 0, 3.15), 3)) {
+    if (
+      h !== (current(s) || pending(s)) &&
+      s.phase === 5 &&
+      s.doors === true &&
+      !s.secured &&
+      near(anchor(v, 0, 3.15), 3)
+    ) {
       move(s, h, 'Regal')
       s.scanner = false
     } else if (free(s, x, z) && !inside(v, x, z)) {
@@ -693,7 +965,7 @@ function press(k) {
     current(s)?.stage === 'offen' &&
     current(s)?.loc === 'Regal' &&
     s.phase === 5 &&
-    s.doors &&
+    s.doors === true &&
     !s.secured &&
     !h &&
     near(anchor(v, 0, 3.15), 2.3)
@@ -723,7 +995,7 @@ function press(k) {
       return msg('Barcode verdeckt · mit ' + pretty('KeyR') + ' zum Scanner drehen')
     }
     a.fn()
-    if (k === 'Click') s.battery = Math.max(0, s.battery - 1)
+    if (k === 'Click') s.battery = Math.max(0, s.battery - (s.gear?.includes('Schnellscanner') ? 0.4 : 1))
     if (a.text !== 'Barcode prüfen') tone(k === 'Click' ? 920 : 440, 0.055)
   }
   save(s)
@@ -763,6 +1035,17 @@ function step(dt) {
     }
     return
   }
+  if (s.expanded && s.season === 2 && s.mode !== 'Gewitter') s.rain = Math.floor(s.time / 24) % 2 === 1
+  if (
+    s.expanded &&
+    s.parcels.some((p) => p.type === 'Express' && p.stage !== 'fertig') &&
+    s.time >= 690 &&
+    !s.deadline
+  ) {
+    s.deadline = true
+    tone(790)
+    msg('Express · bis 12 Uhr zustellen')
+  }
   s.wet = Math.max(0, Math.min(1, (s.wet || 0) + dt * (s.rain ? 0.18 : -0.18)))
   if (s.offlineUntil && s.time >= s.offlineUntil) {
     s.offlineUntil = 0
@@ -773,15 +1056,44 @@ function step(dt) {
   s.time += dt * (s.mode === 'Echtzeit' ? 1 / 60 : 0.25)
   let axis = (a, b) => +!!keys[a] - !!keys[b]
   look(axis('ArrowRight', 'ArrowLeft') * dt * 920, axis('ArrowDown', 'ArrowUp') * dt * 600)
-  if (s.driving) drive(s, keys, dt)
-  else {
+  if (s.driving) {
+    const v = s.v,
+      oldX = v.x,
+      oldZ = v.z
+    drive(s, keys, dt)
+    if (v.z < -186) {
+      if (v.s > 8.6 && !v.speedWarn) {
+        v.speedWarn = true
+        msg('Tempo 30 · bitte abbremsen')
+      }
+      if (v.s < 7.8) v.speedWarn = false
+      for (const [x, z] of signalsAt) {
+        const vert = Math.abs(Math.cos(v.a)) > 0.7
+        if (Math.hypot(oldX - x, oldZ - z) >= 7 && Math.hypot(v.x - x, v.z - z) < 7 && !green(s.time, vert)) {
+          s.offences = (s.offences || 0) + 1
+          msg('Rotlicht überfahren · Abzug bei Schichtende')
+        }
+      }
+    }
+  } else {
     let x = axis('KeyD', 'KeyA'),
       z = axis('KeyS', 'KeyW'),
       sprint = keys.Space && s.stamina > 0 && (x || z)
     const oldX = s.x,
       oldZ = s.z
-    s.stamina = Math.min(100, Math.max(0, s.stamina + dt * (sprint ? -12 : 6)))
-    let speed = ((s.crouch ? 2 : sprint ? 6 : 4) * dt) / Math.max(1, Math.hypot(x, z)),
+    s.stamina = Math.min(
+      100,
+      Math.max(
+        0,
+        s.stamina +
+          dt *
+            (s.mode === 'Hitzewelle' ? 1.5 : s.rain && !s.gear?.includes('Regenjacke') ? 1.18 : 1) *
+            (sprint ? (s.gear?.includes('Pakettragetasche') && hand(s) ? -6 : -12) : 6),
+      ),
+    )
+    const speed =
+        ((s.crouch ? 2 : sprint ? 6 : s.gear?.includes('Laufschuhe') ? 4.6 : 4) * dt) /
+        Math.max(1, Math.hypot(x, z)),
       [a, b] = local(s, x * speed, z * speed)
     if (free(s, a, s.z)) s.x = a
     if (free(s, s.x, b) || pushCage(s, b)) s.z = b
@@ -825,3 +1137,370 @@ function frame(now) {
 }
 home()
 requestAnimationFrame(frame)
+
+function vehiclePanel() {
+  const v = s.v,
+    t = (id, title) => btn(id, title + ' · ' + (v[id] ? 'an' : 'aus'), v[id] ? 'primary' : '')
+  panel(
+    'van',
+    spec(v).name + ' · Stand',
+    '<div class="buttons">' +
+      btn('closeVan', 'Zurück', 'primary') +
+      btn('door', 'Fahrertür ' + (v.door ? 'schließen' : 'öffnen')) +
+      btn('slide', 'Schiebetür ' + (v.slide ? 'schließen' : 'öffnen')) +
+      btn('rearLeft', 'Heck links ' + (s.doors === true || s.doors === 'left' ? 'schließen' : 'öffnen')) +
+      btn('rearRight', 'Heck rechts ' + (s.doors === true || s.doors === 'right' ? 'schließen' : 'öffnen')) +
+      t('loadLight', 'Laderaumlicht') +
+      t('fastWipe', 'Schnelle Wischer') +
+      t('windowOpen', 'Fenster offen') +
+      t('glove', 'Handschuhfach') +
+      '</div><label>Sitzhöhe<input type="range" min="-8" max="9" value="' +
+      Math.round((v.seat || 0) * 100) +
+      '" id="seat"></label><p>Mit geöffneter Schiebetür kannst du rechts am Wagen Pakete entnehmen. Zum Fahren alle Türen schließen.</p>',
+  )
+  on('closeVan', () => resume())
+  // Keep the original boolean save format for fully open and fully closed doors.
+  for (const [id, side, opposite] of [
+    ['rearLeft', 'left', 'right'],
+    ['rearRight', 'right', 'left'],
+  ]) {
+    on(id, () => {
+      if (v.slide) return resume('Zuerst die Schiebetür schließen')
+      if (!s.driving && inside(v, s.x, s.z)) return resume('Erst aus dem Laderaum treten')
+      s.doors = s.doors === true ? opposite : s.doors === side ? false : s.doors === opposite ? true : side
+      tone(s.doors === side || s.doors === true ? 320 : 165, 0.16)
+      resume(
+        typeof s.doors === 'string'
+          ? 'Für die Ladebrücke beide Hecktüren öffnen'
+          : s.doors
+            ? 'Heck offen'
+            : 'Heck geschlossen',
+      )
+    })
+  }
+  for (const id of ['door', 'slide', 'loadLight', 'fastWipe', 'windowOpen', 'glove'])
+    on(id, () => {
+      if (id === 'slide' && s.doors) return resume('Zuerst Hecktüren schließen')
+      v[id] = !v[id]
+      tone(v[id] ? 290 : 145, 0.17)
+      resume()
+    })
+  $('seat').oninput = (e) => {
+    v.seat = +e.target.value / 100
+    save(s)
+  }
+}
+function briefing(mode) {
+  s.mode = mode
+  panel(
+    'brief',
+    'Morgenbesprechung · ' + mode,
+    '<p>Tor 02 · Wähle Startbezirk, Umfang und Jahreszeit. Je zwölf Adressen geht es im nächsten Bezirk weiter. Im Tablet kannst du vor der Beladung den Wagen und die Reihenfolge wechseln.</p>' +
+      '<label>Startbezirk<select id="area">' +
+      quarters
+        .map((q, i) => '<option value="' + i + '" ' + (i === 2 ? 'selected' : '') + '>' + q + '</option>')
+        .join('') +
+      '</select></label>' +
+      '<label>Stopps <input type="number" id="amount" min="1" max="40" value="4"></label>' +
+      '<label>Jahreszeit<select id="season">' +
+      seasons.map((q, i) => '<option value="' + i + '">' + q + '</option>').join('') +
+      '</select></label>' +
+      '<p id="preview"></p>' +
+      btn('accept', 'Schicht starten', 'primary') +
+      btn('back', 'Zurück'),
+  )
+  const build = () =>
+    shift(mode, {
+      area: +$('area').value,
+      count: Math.max(1, Math.min(40, Math.floor(+$('amount').value) || 1)),
+      season: +$('season').value,
+    })
+  function preview() {
+    let t = build()
+    $('preview').textContent =
+      t.parcels.length +
+      ' Sendungen · ' +
+      seasons[t.season] +
+      ' · ' +
+      plan(t).metres +
+      ' m · erstes Ziel ' +
+      addr(t.parcels[0])
+  }
+  for (let k of ['area', 'amount', 'season']) $(k).oninput = preview
+  if (['Heiligabend', 'Weihnachtsgeschäft', 'Hitzewelle'].includes(mode)) {
+    $('season').value = build().season
+    $('season').disabled = true
+  }
+  preview()
+  on('accept', () => start(build()))
+  on('back', () => home(mode))
+}
+function resume(text) {
+  save(s)
+  play()
+  if (text) msg(text)
+}
+function choice(p) {
+  const allowed = p.n % 2 === 0,
+    available = s.parcels.filter((q) => q.stage === 'Fach' || q.slot != null).length < (s.full ? 2 : 4)
+  panel(
+    'choice',
+    addr(p),
+    ' <p>Niemand öffnet. ' +
+      (allowed ? 'Ablage im überdachten Vorbau erlaubt.' : 'Keine Ablagegenehmigung.') +
+      '</p><div class="buttons">' +
+      btn('waitRing', 'Noch einmal klingeln') +
+      (p.n % 4 !== 0 && p.type !== 'Kühlpaket' ? btn('neighbor', 'Nachbar gegenüber') : '') +
+      (allowed ? btn('leaveBox', 'Vorbau') : '') +
+      (!p.retry ? btn('second', 'Später wiederkommen') : '') +
+      (available ? btn('locker', 'Packstation') : '') +
+      btn('depotReturn', 'Zurück ins Depot') +
+      btn('cancel', 'Zurück') +
+      '</div>',
+  )
+  if ($('neighbor'))
+    on('neighbor', () => {
+      p.neighbor = stops[p.n][0].replace(/\d+$/, (n) => String(+n - 1))
+      p.stage = 'NachbarNord'
+      resume('Gegenüber bei Nummer ' + p.neighbor.split(' ').at(-1) + ' fragen')
+    })
+  on('waitRing', () => {
+    s.time += 2
+    tone(590, 0.3)
+    p.calls = (p.calls || 0) + 1
+    if (p.n % 2 === 0 && p.calls === 1) {
+      p.retry = true
+      p.stage = 'offen'
+      resume('Ich war im Garten. Bitte noch einmal klingeln.')
+    } else resume('Keine Antwort · Alternative auswählen')
+  })
+  for (let [key, stage] of [
+    ['leaveBox', 'Abstellort'],
+    ['second', 'Zurückstellen'],
+    ['locker', 'KarteNord'],
+    ['depotReturn', 'KarteNord'],
+  ]) {
+    if ($(key))
+      on(key, () => {
+        p.returnDepot = key === 'depotReturn'
+        p.stage = stage
+        resume()
+      })
+  }
+  on('cancel', () => resume())
+}
+function manual(p) {
+  panel(
+    'manual',
+    'Barcode unleserlich',
+    '<p>Nummer vom Karton übernehmen · ' +
+      p.id +
+      '</p><label>Sendungsnummer<input id="code" maxlength="24"></label><p id="err"></p>' +
+      btn('check', 'Bestätigen', 'primary') +
+      btn('cancel', 'Zurück'),
+  )
+  $('code').focus()
+  on('check', () => {
+    if ($('code').value.trim().toUpperCase() !== p.id) {
+      $('err').textContent = 'Nummer stimmt nicht überein'
+      tone(140)
+      return
+    }
+    p.scanned = true
+    s.scanner = false
+    tone(830)
+    resume('Manuell erfasst')
+  })
+  on('cancel', () => resume())
+}
+function intercom(p) {
+  const who = stops[p.n][1]
+  panel(
+    'intercom',
+    'Gegensprechanlage · ' + addr(p),
+    '<p>Gesucht · ' +
+      who +
+      '</p>' +
+      [1, 2, 3]
+        .map((i) =>
+          btn(
+            'ring' + i,
+            i + '. OG　' + (i === (p.n % 3) + 1 ? who : ['', 'B. Braun', 'T. Schwarz', 'G. Vogel'][i]),
+          ),
+        )
+        .join('') +
+      '<p id="answer"></p>' +
+      btn('back', 'Zurück'),
+  )
+  for (let i = 1; i <= 3; i++)
+    on('ring' + i, () => {
+      tone(490 + i * 115, 0.25)
+      if (i !== (p.n % 3) + 1) {
+        $('answer').textContent = 'Sie sind hier falsch.'
+        return
+      }
+      s.inside = p.n
+      s.floor = 0
+      s.x = 400
+      s.z = 403.5
+      s.a = 0
+      s.pitch = -0.1
+      p.stage = 'Wohnung'
+      resume('Kommen Sie rein · ' + i + '. OG')
+    })
+  on('back', () => resume())
+}
+function elevator() {
+  panel(
+    'lift',
+    'Aufzug · ' + (s.floor || 'EG'),
+    [3, 2, 1, 0]
+      .map((i) => btn('level' + i, i ? i + '. OG' : 'EG', i === s.floor ? 'primary' : ''))
+      .join('') + btn('back', 'Zurück'),
+  )
+  for (let i = 0; i < 4; i++)
+    on('level' + i, () => {
+      s.time += 0.3 * Math.abs(s.floor - i)
+      s.floor = i
+      s.a = Math.PI
+      s.x = 397.3
+      s.z = 396.4
+      tone(800)
+      resume('Etage ' + i)
+    })
+  on('back', () => resume())
+}
+function device() {
+  const p = hand(s) || current(s),
+    done = s.parcels.filter((e) => e.stage === 'fertig').length
+  panel(
+    'tablet',
+    'Handscanner · ' + clock(s.time) + ' · ' + Math.floor(s.battery) + ' %',
+    '<p>' +
+      rank(s) +
+      ' · ' +
+      done +
+      ' / ' +
+      s.parcels.length +
+      ' erledigt · ' +
+      s.proof.length +
+      ' Nachweise</p>' +
+      (p
+        ? '<h3>' +
+          addr(p) +
+          '</h3><p>' +
+          p.id +
+          ' · ' +
+          p.type +
+          ' · ' +
+          stops[p.n][1] +
+          ' · ' +
+          p.kg +
+          ' kg</p>'
+        : '') +
+      '<div class="buttons">' +
+      btn('closePhone', 'Zurück', 'primary') +
+      btn('details', 'Tour & Belege') +
+      btn('depotMail', 'Depotnachricht') +
+      btn('forecast', 'Wetter') +
+      (!s.driving ? btn('rest', '15 Min. Pause') : '') +
+      (hand(s) ? btn('damage', 'Schaden melden') : '') +
+      '</div><p id="answer"></p>',
+  )
+  on('closePhone', () => resume())
+  on('details', tablet)
+  on('depotMail', () => {
+    $('answer').textContent = s.detour
+      ? 'Baustelle im Lindenweg · über den Hafenweg fahren.'
+      : s.phase < 5
+        ? 'Tor 02 · zuerst den letzten Stopp einladen. Schlüssel und Scanner am Ende zurückbringen.'
+        : 'Rückkehr über die Einfahrt. Retouren zum roten Schalter bringen.'
+  })
+  on('forecast', () => {
+    $('answer').textContent =
+      seasons[s.season || 0] +
+      ' · ' +
+      (s.ice
+        ? 'Schnee und Glätte'
+        : s.mode === 'Gewitter'
+          ? 'Gewitter'
+          : s.rain
+            ? 'Regen'
+            : s.mode === 'Hitzewelle'
+              ? '34 °C · heiß'
+              : 'Überwiegend sonnig')
+  })
+  if ($('rest'))
+    on('rest', () => {
+      s.time += 15
+      s.stamina = 100
+      s.breaks = (s.breaks || 0) + 1
+      resume('Pause beendet')
+    })
+  if ($('damage'))
+    on('damage', () => {
+      panel(
+        'report',
+        'Schadensmeldung',
+        ['Nass', 'Offen', 'Eingedrückt'].map((v, i) => btn('dmg' + i, v)).join('') + btn('back', 'Zurück'),
+      )
+      ;['Nass', 'Offen', 'Eingedrückt'].forEach((v, i) =>
+        on('dmg' + i, async () => {
+          const id = crypto.randomUUID?.() || 'schaden-' + Date.now()
+          try {
+            await photo(id, canvas.toDataURL('image/jpeg', 0.72))
+            s.proof = s.proof.filter((e) => !(e.id === p.id && e.kind.startsWith('Schaden')))
+            s.proof.push({
+              id: p.id,
+              time: s.time,
+              kind: 'Schaden · ' + v,
+              photo: id,
+              synced: !s.offlineUntil,
+            })
+            resume('Schaden mit Foto erfasst')
+          } catch {
+            warn()
+          }
+        }),
+      )
+      on('back', device)
+    })
+}
+function shop() {
+  const items = [
+    ['Schnellscanner', 60],
+    ['Kühlbox', 90],
+    ['Laderaumlicht', 45],
+    ['Laufschuhe', 80],
+    ['Pakettragetasche', 75],
+    ['Handschuhe', 35],
+    ['Regenjacke', 55],
+    ['Treppensackkarre', 120],
+    ['Navi Plus', 130],
+  ]
+  s.gear ??= []
+  panel(
+    'shop',
+    'Ausrüstung · ' + s.money + ' €',
+    items
+      .map(
+        ([name, cost], i) =>
+          '<div class="row">' +
+          name +
+          (s.gear.includes(name) ? ' ✓' : btn('shop' + i, cost + ' €')) +
+          '</div>',
+      )
+      .join('') + btn('back', 'Zurück'),
+  )
+  items.forEach(([name, cost], i) => {
+    if ($('shop' + i))
+      on('shop' + i, () => {
+        if (s.money < cost) return msg('Guthaben reicht nicht')
+        s.money -= cost
+        s.gear.push(name)
+        save(s)
+        shop()
+      })
+  })
+  on('back', bill)
+}

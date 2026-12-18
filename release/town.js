@@ -1,5 +1,5 @@
 import * as T from './three.js'
-import { links, nodes, sites, onRoad, workers } from './streets.js'
+import { north, links, nodes, sites, onRoad, workers } from './streets.js'
 export function town({
   box: B,
   sign: S,
@@ -30,6 +30,7 @@ export function town({
     box(x, 5.15, z, 0.76, 0.13, 0.76, ink)
   }
   for (let { a, b, length: L, width: w, name } of links) {
+    if (name === 'Marktkreisel') continue
     let hor = a.z === b.z,
       x = (a.x + b.x) / 2,
       z = (a.z + b.z) / 2
@@ -93,6 +94,7 @@ export function town({
   S(scene, -12.4, 2.74, -95.51, 0.83, 0.83, 'H', '#ffcf33', '#1d6136')
   for (let n of nodes) {
     const near = links.filter((l) => l.a === n || l.b === n)
+    if (near.some((l) => l.ring)) continue
     if (near.length < 2 || n.z > -25 || n.x === -18) continue
     let names = [...new Set(near.map((l) => l.name))]
     if (names.length === 1) {
@@ -152,7 +154,7 @@ export function town({
     if (name) {
       S(g, 0, 3, 4.32, Math.min(w - 1, 5), 0.72, name)
       B(g, 0, 2.59, 4.58, w - 0.8, 0.17, 1.15, red)
-    } else S(g, 1.05, 1.5, 4.22, 0.42, 0.39, String(11 + i * 2))
+    } else if (z > -198) S(g, 1.05, 1.5, 4.22, 0.42, 0.39, String(11 + i * 2))
   }
   let id = 0
   for (let x of [-54, 0, 54, 108])
@@ -195,7 +197,7 @@ export function town({
   for (let x of [-54, 0, 54, 108])
     for (let k of [-1, 1]) {
       building(
-        x + k * 10,
+        x + k * 17,
         -170,
         0,
         ++id,
@@ -204,8 +206,59 @@ export function town({
         true,
         x === 0 && k === 1 ? 'Stadtmuseum' : null,
       )
-      tree(x + k * 5, -161)
+      tree(x + k * 10, -161)
     }
+  for (const { x, z, i, j, owner } of north) {
+    const h = [6.7, 9.3, 12.4, 9.7, 6.6, 3.8][j] + (i % 3 === 0 ? 2.8 : 0)
+    const w = 10 + ((j * 11 + i * 3) % 5)
+    building(x + 17, z, -Math.PI / 2, ++id, w, h, ![2, 3].includes(j), null)
+    box(x + 10.5, 0.025, z, 5, 0.064, 2.7, paving)
+    S(
+      scene,
+      x + 12.69,
+      1.65,
+      z + 1.05,
+      0.59,
+      0.56,
+      String(2 + i * 2),
+      '#13304a',
+      '#fff',
+      -Math.PI / 2,
+    ).userData.house = true
+    if (j === 3) {
+      box(x + 12.71, 1.27, z + 3.7, 0.17, 2.54, 1.89, 0x145159)
+      S(scene, x + 12.52, 2.81, z + 3.7, 3.26, 0.38, 'Lieferanten', '#215e59', '#fff', -Math.PI / 2)
+      box(x + 10.5, 0.025, z + 3.7, 5, 0.066, 2.49, paving)
+    }
+    S(scene, x + 12.68, 1.52, z - 1.42, 1.15, 0.32, owner, '#fff6dc', '#102740', -Math.PI / 2)
+    box(x + 12.74, 1.13, z - 1.4, 0.22, 0.35, 0.27, ink)
+    box(x + 12.57, 1.14, z - 1.4, 0.13, 0.14, 0.12, yellow)
+    box(x + 12.67, 1, z + 1.15, 0.41, 0.58, 0.82, red)
+    box(x + 12.42, 1.08, z + 1.15, 0.09, 0.07, 0.63, ink)
+    box(x + 12.44, 2.84, z, 1.45, 0.16, 3.5, j % 2 ? red : slate)
+    if (j === 2 || j === 3)
+      for (let y = 3.25; y < h - 1; y += 3) {
+        box(x + 12.36, y, z, 1.7, 0.19, 4.7, white)
+        box(x + 11.52, y + 0.49, z, 0.13, 0.86, 4.7, j === 2 ? 0x439c9d : 0xcb7041)
+      }
+    if (j === 0 || j === 5) for (let k of [-1, 1]) box(x + 9.4, 0.52, z + 4.4 * k, 0.73, 1.05, 5.1, 0x3f8156)
+    building(
+      x - 17,
+      z,
+      Math.PI / 2,
+      ++id,
+      11 + (i % 4),
+      Math.max(3.9, h - (i % 3) * 1.3),
+      j !== 2,
+      j === 3 && i % 2 === 0
+        ? ['Bistro', 'Optik', 'Konditorei', 'Praxis', 'Floristik', 'Buchladen'][i / 2]
+        : null,
+    )
+    S(scene, x - 12.72, 1.65, z - 1.11, 0.54, 0.5, String(1 + i * 2), '#13304a', '#fff', Math.PI / 2)
+    box(x - 10.5, 0.025, z, 5, 0.064, 2.7, paving)
+    tree(x - 10.2, z + 5.4)
+    if (i % 2 === 0) tree(x + 10.45, z - 6.2)
+  }
   for (let x of [-34, 24, 80])
     for (let z of [-72, -103]) building(x, z, z === -72 ? Math.PI : 0, ++id, 11, 6.6, true)
   building(-43, -9, Math.PI, 21, 15, 8.5, true, 'Gasthof')
@@ -251,6 +304,105 @@ export function town({
     }
     for (let y of [0.34, 0.78]) box(116, y, -118 + k * 4.05, 0.17, 0.12, 4.69, white)
   }
+  const circle = new T.Mesh(new T.RingGeometry(9.5, 18.5, 64), new T.MeshStandardMaterial({ color: asphalt }))
+  circle.rotation.x = -Math.PI / 2
+  circle.position.set(-158, 0.024, -318)
+  scene.add(circle)
+  for (let i = 0; i < 40; i++) {
+    const a = (i * Math.PI) / 20
+    const stripe = box(-158 + 9.45 * Math.sin(a), 0.067, -318 + 9.45 * Math.cos(a), 1.51, 0.13, 0.21, white)
+    stripe.rotation.y = a
+    if (i % 10 === 0) {
+      const arrow = G(scene, -158 + 14 * Math.sin(a), 0.056, -318 + 14 * Math.cos(a), a)
+      B(arrow, 0, 0, 0, 2.4, 0.02, 0.22, white)
+      for (let k of [-1, 1]) B(arrow, 0.85, 0.002, k * 0.3, 0.94, 0.02, 0.18, white).rotation.y = k * 0.76
+    }
+  }
+  box(-158, 0.27, -318, 9, 0.55, 9, slate, cyl)
+  box(-158, 0.58, -318, 8.5, 0.12, 8.5, 0x459cbc, cyl)
+  box(-158, 2, -318, 1.22, 4, 1.22, white, cyl)
+  for (const z of [-298, -338]) {
+    S(scene, -151, 2.22, z, 1.13, 1.13, '↺', '#194f91', '#fff', z > -318 ? 0 : Math.PI)
+    wall(-151, z, 0.11, 0.11, 2, ink)
+  }
+  for (let j = 0; j < 4; j++) {
+    const x = -185,
+      z = -333 + j * 10
+    wall(x, z, 3.8, 5.25, 1.12, 0xb17a52)
+    for (const k of [-1, 1]) box(x, 1.98, z + k * 2.35, 0.17, 2, 0.17, 0xa87744)
+    for (let i = -3; i <= 3; i++)
+      box(x, 2.9, z + i * 0.81, 4.52, 0.23, 0.81, i % 2 ? white : j % 2 ? red : 0x238877)
+    for (let i = -5; i <= 5; i++) {
+      if (j === 0) box(x + 1.56, 1.37, z + i * 0.4, 0.06, 0.6, 0.06, 0x2d764a)
+      box(
+        x + 1.57,
+        j === 0 ? 1.69 : 1.28,
+        z + i * 0.4,
+        j === 2 ? 0.94 : 0.39,
+        j === 2 ? 0.31 : 0.39,
+        0.39,
+        j === 2 ? 0xe0a44c : [j === 0 ? 0xf68b99 : red, 0x559d3c, yellow][(i + 5) % 3],
+        ball,
+      )
+    }
+    S(
+      scene,
+      x + 2.01,
+      0.72,
+      z,
+      3.1,
+      0.48,
+      ['Blumen', 'Obst', 'Bäckerei', 'Gemüse'][j],
+      '#27505c',
+      '#fff',
+      Math.PI / 2,
+    )
+  }
+  // Markt unter Linden mit gepflasterter Gasse und Arkaden.
+  box(-184, 0.004, -318, 14, 0.075, 47, 0xdac6a0)
+  for (let j = 0; j < 5; j++) {
+    building(-198, -342 + j * 12, Math.PI / 2, 104 + j, 11, 6.6 + (j % 3) * 2.8, true, null)
+    tree(-191, -339 + j * 11)
+    lamp(-179.2, -338 + j * 10)
+  }
+  for (const z of [-347, -289]) {
+    building(-179, z, z < -320 ? 0 : Math.PI, 138, 13, 9, true, z < -320 ? 'Markthalle' : 'Ratskeller')
+    tree(-168, z)
+  }
+  for (let j = 0; j < 25; j++) {
+    const x = -182 + (j % 5) * 79
+    tree(x, -537 - (j % 4) * 2)
+  }
+  for (const k of [-1, 1]) {
+    for (let i = 0; i < 10; i++)
+      if (i !== 4 && !onRoad(k < 0 ? -136 : 140, -203 - i * 31)) tree(k < 0 ? -136 : 140, -203 - i * 31)
+    for (let i = 0; i < 9; i++) box(-154 + i * 42, 0, -565, 62, 38 + (i % 3) * 17, 54, 0x6da893, ball)
+  }
+  for (let j = 0; j < 12; j++) {
+    const a = (j * Math.PI) / 6
+    box(-158 + 6.6 * Math.cos(a), 0.53, -318 + 6.6 * Math.sin(a), 2.7, 1.04, 2.4, 0x467e46, ball)
+    box(
+      -158 + 6.6 * Math.cos(a),
+      1.04,
+      -318 + 6.6 * Math.sin(a),
+      0.53,
+      0.61,
+      0.53,
+      j % 2 ? white : yellow,
+      ball,
+    )
+  }
+  box(-158, 3, -318, 4, 0.34, 4, 0xd6d2bf, cyl)
+  box(-158, 3.2, -318, 3.8, 0.12, 3.8, 0x459cbc, cyl)
+  box(-158, 4.59, -318, 1.65, 1.65, 1.65, yellow, ball)
+  wall(-131, -318, 7.5, 10, 9, 0xf5dfb6)
+  wall(-136, -318, 4.55, 4.55, 14, 0xffe6c6)
+  for (let j = 0; j < 10; j++) box(-136, 14 + j * 0.48, -318, 5.2 - j * 0.5, 0.53, 5.2 - j * 0.5, slate)
+  box(-136, 19.5, -318, 0.17, 2, 0.17, ink)
+  box(-136, 19.7, -318, 0.17, 0.19, 1.28, ink)
+  box(-138.32, 11.65, -318, 2.6, 0.18, 2.6, white, cyl).rotation.z = Math.PI / 2
+  box(-138.5, 11.99, -318, 0.14, 0.8, 0.12, ink)
+  box(-138.53, 11.65, -317.64, 0.15, 0.13, 0.79, ink)
   const entry = G(scene, 63, 0, -118)
   for (let j = 0; j < 9; j++) B(entry, 0, 0.59, j * 0.31 - 1.24, 0.095, 1.13, 0.061, ink)
   for (let h of [0.11, 1.12]) B(entry, 0, h, 0, 0.12, 0.092, 2.71, ink)

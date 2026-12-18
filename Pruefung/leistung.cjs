@@ -1,10 +1,15 @@
 const { firefox } = require('playwright')
 const assert = require('node:assert/strict')
 ;(async () => {
-  let browser = await firefox.launch({
-    headless: false,
-    firefoxUserPrefs: { 'webgl.force-enabled': true, 'gfx.webrender.software': true },
-  })
+  let browser = process.env.CHROMIUM
+    ? await require('playwright').chromium.launch({
+        executablePath: process.env.CHROMIUM,
+        args: ['--enable-unsafe-swiftshader'],
+      })
+    : await firefox.launch({
+        headless: false,
+        firefoxUserPrefs: { 'webgl.force-enabled': true, 'gfx.webrender.software': true },
+      })
   let errors = []
   try {
     for (let drive of [false, true]) {
@@ -40,6 +45,7 @@ const assert = require('node:assert/strict')
         await p.evaluate(async () => {
           const { scene, free, update } = await import('./world.js'),
             { sites } = await import('./streets.js')
+          const { shift } = await import('./tour.js')
           let signs = [],
             nos = [],
             materials = new Set()
@@ -50,7 +56,7 @@ const assert = require('node:assert/strict')
               materials.add(o.material.uuid)
             }
           })
-          if (signs.some((t) => t.includes('Neubaugebiet')) || nos.length !== 7 || materials.size !== 7)
+          if (signs.some((t) => t.includes('Neubaugebiet')) || nos.length !== 79 || materials.size < 12)
             throw Error('Fassade')
           for (let [x, z] of sites.slice(1)) {
             let s = { v: { x, z, a: 0 }, gate: true, x: x + 2, z: z + 4 }
@@ -65,7 +71,7 @@ const assert = require('node:assert/strict')
                 const u = a + ((X - a) * i) / 35,
                   v = b + ((Z - b) * i) / 35
                 if (x === 54 && z === -118 && u >= 58) {
-                  const state = (await import('./tour.js')).shift()
+                  const state = shift()
                   Object.assign(state, { x: s.x, z: s.z, v: { ...state.v, x, z } })
                   update(state, 0.04, false, false)
                 }

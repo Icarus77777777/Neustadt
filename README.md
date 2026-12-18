@@ -1,6 +1,12 @@
 # Neustadt · Paketzusteller-Simulator
 
-[Neustadt auf GitHub Pages spielen](https://icarus77777777.github.io/Neustadt/)
+## Version 2 · Nordstadt
+
+Wähle **Stammbezirk → Neue Schicht → Plattenbausiedlung → 2 Stopps** für eine kurze Tour durch die neue Stadt. Belade den Transporter an Tor 02. An diesen beiden Häusern lernst du Aufzug und Treppe kennen. Nach dem Ausstempeln kannst du selbst nach Hause fahren. Diese Ausgabe ist für GitHub Pages vorbereitet. 
+
+[Neustadt 2 auf GitHub Pages spielen](https://icarus77777777.github.io/Neustadt/)
+
+[Spiel als ZIP herunterladen](https://github.com/Icarus77777777/Neustadt/archive/refs/heads/gh-pages.zip) · [Vollständiges Projekt herunterladen](https://github.com/Icarus77777777/Neustadt/archive/refs/heads/main.zip)
 
 Öffne im Projektordner `release` ein Terminal und starte für einen Test mit Python 3 den Server.
 
@@ -28,7 +34,7 @@ Die statische Ausgabe mit relativ verlinkten ES-Modulen ist der vollständige Sp
 - Lindenweg 12 benötigt zwei getrennte Übergaben. Bei 12a im Carport ablegen, zurücktreten und mit X auf den Karton schauen. Das Foto kommt aus dem WebGL-Bild. Nachweise stehen im Tablet.
 - Bei Marktstraße 7 anschließend zur Nachbarin an Nummer 9 gehen. Die Karte gehört zurück an Nummer 7. Am Parkring zuerst die Karre neben der Treppe holen. Hafenweg 3 erfordert die Ablehnung und gesicherte Rückgabe.
 - An der Gartenstraße Zahlung bestätigen, erneut klicken, Retoure scannen und am Heck einladen. Am Bergweg die Karte einwerfen. An der Station für jede Sendung einzeln zum Wagen zurückkehren. Fach am Gerät per Scan befüllen und mit F schließen. Die Retoure geht ans Depot.
-- Karriere bekommt an Tag 2 drei Stopps und wächst bis sieben. Modi verwenden eigene Stände. Bei Technikausfall werden Nachweise bis 08:10 lokal vorgemerkt. Der erste Schneetag verlängert den Bremsweg. Die Express-Challenge beginnt um 11:42 Uhr. Der Hardcore-Modus verbirgt Zielmarkierungen.
+- Die Karriere startet an Tag 2 mit drei Stopps und erreicht ab Tag 3 die neuen Bezirke. Modi verwenden eigene Stände. Bei Technikausfall werden Nachweise bis 08:10 lokal vorgemerkt. Der erste Schneetag verlängert den Bremsweg. Die Express-Challenge beginnt um 11:42 Uhr. Der Hardcore-Modus verbirgt Zielmarkierungen.
 
 ## Speicher und Dateien
 

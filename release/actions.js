@@ -1,5 +1,5 @@
 import { sites, guide } from './streets.js'
-import { stops, addr, hand, current, pending, move, book, scan, adult } from './tour.js'
+import { shelfLimit, stops, addr, hand, current, pending, move, book, scan, adult } from './tour.js'
 import { anchor, blocked, inside, spec } from './vehicle.js'
 import { tone } from './scanner.js'
 import { settle } from './career.js'
@@ -9,7 +9,7 @@ export function task(s, api) {
     p = current(s),
     q = p || pending(s),
     door = anchor(v, -1.7, -1.13),
-    back = anchor(v, 0, 3.15),
+    back = v.slide ? anchor(v, 1.68, 0.37) : anchor(v, 0, 3.15),
     desk = [-12, 6.6],
     band = [-2, 7.2]
   let action = (pos, text, fn, key = 'KeyF', r = 2.15) => ({ pos, text, fn, key, r }),
@@ -19,6 +19,7 @@ export function task(s, api) {
     enter = () => {
       if (inside(v, s.x, s.z, 1.08, 2.52)) return api.msg('Erst aus dem Laderaum gehen')
       s.scanner = false
+      v.door = false
       s.driving = true
       s.pitch = -0.18
       s.a = 0
@@ -30,7 +31,7 @@ export function task(s, api) {
       s.doors = false
     })
   let rear = (text, fn) =>
-    !s.doors
+    s.doors !== true && !v.slide
       ? at(back, 'Hecktüren öffnen', () => (s.doors = true))
       : s.secured
         ? at(back, 'Regal entriegeln', () => (s.secured = false))
@@ -50,10 +51,12 @@ export function task(s, api) {
           : 99
     if (!s.driving) {
       if (!force && dist < 6) return null
-      if (s.doors)
-        return (s.rack.length || s.parcels.some((e) => e.loc === 'Transport')) && !s.secured
-          ? secure()
-          : close()
+      if (!s.secured && (s.rack.length || s.parcels.some((e) => e.loc === 'Transport'))) {
+        if (!v.slide && s.doors !== true) return at(back, 'Hecktüren öffnen', () => (s.doors = true))
+        return secure()
+      }
+      if (v.slide) return at(back, 'Schiebetür schließen', () => (v.slide = false))
+      if (s.doors) return close()
       return at(door, 'An Fahrertür einsteigen', enter)
     }
     if (dist < 6 && Math.abs(v.s) < 0.05)
@@ -65,7 +68,87 @@ export function task(s, api) {
       return action(d, reason, null, !v.motor ? 'KeyI' : !v.belt ? 'KeyU' : v.park ? 'KeyB' : '', Infinity)
     if (!n && v.z > -18) return action(d, 'Tor 02 · rückwärts mittig einparken', null, '', Infinity)
     const g = guide(s, d)
+    if (s.gear?.includes('Navi Plus')) g.text += ' · noch ' + Math.round(dist) + ' m Luftlinie'
     return action(g.route[0], dist < 10 ? 'Bremsen · ' + stops[n][0] : g.text, null, '', Infinity)
+  }
+  if (s.commute) return ride(33)
+  if (s.flat) {
+    if (!s.changed)
+      return at([396.6, 402], 'Umziehen', () => {
+        s.changed = true
+        s.time += 5
+      })
+    if (!s.ate)
+      return at([396.6, 396.6], 'Abendessen', () => {
+        s.ate = true
+        s.time += 25
+        s.stamina = 100
+      })
+    return at([403.7, 396.8], 'Schlafen · nächster Arbeitstag', api.sleep)
+  }
+  if (s.inside) {
+    const office = s.inside >= 45
+    const floor = office ? 0 : (s.inside % 3) + 1
+    const counter = [400, office ? 397.8 : 395.5]
+    if (p?.n === s.inside && p.stage === 'Wohnung' && s.floor === floor)
+      return at(counter, office ? 'Am Empfang anmelden' : stops[p.n][1] + ' · Wohnung ' + floor + 'A', () => {
+        s.open = p.n
+        p.stage = 'Signatur'
+      })
+    if (p?.n === s.inside && p.stage === 'Signatur') {
+      return s.scanner
+        ? action(
+            counter,
+            'Unterschrift · ' + stops[p.n][1],
+            () =>
+              api.sign(() => {
+                book(s, p, 'Empfänger', office ? 'Empfang · ' + stops[p.n][1] : 'Wohnung ' + floor + 'A')
+                s.open = null
+                s.scanner = false
+              }),
+            'Click',
+          )
+        : action(counter, 'Scanner öffnen', () => (s.scanner = true), 'ShiftLeft')
+    }
+    const goal = p?.n === s.inside && p.stage === 'Wohnung' ? floor : 0
+    if (goal === 0 && s.floor === 0)
+      return at([400, 404.7], 'Zur Straße', () => {
+        const [x, z] = sites[s.inside]
+        s.inside = null
+        s.x = x + 11
+        s.z = z
+        s.a = Math.PI / 2
+        s.pitch = -0.1
+      })
+    let broken = (s.inside + s.day) % 5 === 0,
+      stairs = broken || s.x > 401.45
+    if (stairs) {
+      const dir = goal > s.floor ? 1 : -1
+      return action(
+        [403, 398.1],
+        (broken ? 'Aufzug defekt · ' : '') +
+          'Treppe ' +
+          (dir > 0 ? 'hoch' : 'hinunter') +
+          ' · Ziel ' +
+          (goal || 'EG'),
+        () => {
+          s.floor += dir
+          s.x = 401
+          s.z = 402.8
+          s.time += s.gear?.includes('Treppensackkarre') ? 0.18 : 0.45
+          s.a = 0
+        },
+        'KeyF',
+        1.18,
+      )
+    }
+    return action(
+      [397.25, 396.6],
+      'Aufzug · Ziel ' + (goal || 'EG') + ' oder Treppe rechts',
+      () => api.elevator(),
+      'KeyF',
+      1.25,
+    )
   }
   if (s.phase < 4)
     return at(
@@ -82,11 +165,16 @@ export function task(s, api) {
     if (h)
       return rear(addr(h) + ' ins Regal legen', () => {
         if (
-          s.rack.length >= 12 ||
-          s.parcels.filter((e) => e.loc === 'Regal').reduce((a, e) => a + e.kg, h.kg) > spec(v).capacity
+          s.rack.length + (s.parcels.some((p) => p.loc === 'Stapel') ? 1 : 0) >= shelfLimit(s) ||
+          s.parcels
+            .filter((e) => e.loc === 'Regal')
+            .reduce((a, e) => a + e.kg, h.kg + (s.parcels.find((e) => e.loc === 'Stapel')?.kg || 0)) >
+            spec(v).capacity
         )
           return api.msg('Nutzlast oder Regal voll · Tour prüfen')
         move(s, h, 'Regal')
+        const second = s.parcels.find((e) => e.loc === 'Stapel')
+        if (second) move(s, second, 'Regal')
         s.selected = null
       })
     let left = s.parcels.filter((e) => e.loc === 'Band'),
@@ -110,6 +198,7 @@ export function task(s, api) {
         s.correcting = false
         move(s, pick, 'Hand')
       })
+    if (v.slide) return at(back, 'Schiebetür schließen', () => (v.slide = false))
     if (!s.secured) return secure()
     if (s.doors) return close()
     return at(door, 'Einsteigen und Tour starten', () => {
@@ -134,6 +223,54 @@ export function task(s, api) {
     s.cart = false
   }
   if (p) {
+    if (p.stage === 'Zurückstellen')
+      return rear('Für zweiten Versuch einräumen', () => {
+        move(s, p, 'Regal')
+        p.stage = 'offen'
+        p.retry = true
+        p.scanned = false
+        s.scanner = false
+        s.parcels.splice(s.parcels.indexOf(p), 1)
+        s.parcels.push(p)
+      })
+    if (p.stage === 'Rückgabe')
+      return rear('Als Retoure sichern', () => {
+        move(s, p, 'Transport')
+        p.stage = 'Rückfahrt'
+        s.scanner = false
+      })
+    if (p.stage === 'Abstellort')
+      return at(place(n, -3, 11), 'Im genehmigten Vorbau abstellen', () =>
+        finish('Vorbau', 'Ablagegenehmigung'),
+      )
+    if (p.stage === 'Wahl') return at(target, 'Zustellart wählen', () => api.choice(p))
+    if (p.stage === 'NachbarNord')
+      return at(place(n, 0, -12), 'Gegenüber klingeln · ' + p.neighbor, () => {
+        p.stage = 'ErsatzNord'
+        s.open = n
+        api.msg('Ja, ich nehme es an.')
+      })
+    if (p.stage === 'ErsatzNord')
+      return scanner(place(n, 0, -12), 'Nachbar unterschreibt', () =>
+        api.sign(() => {
+          book(s, p, 'Nachbar', 'Ersatzempfang ' + p.neighbor, 'InfoNord')
+          s.open = null
+          s.scanner = false
+        }),
+      )
+    if (p.stage === 'InfoNord')
+      return at(place(n, 1.15), 'Karte für Empfänger einwerfen', () =>
+        finish('Nachbar', 'Benachrichtigung ' + p.neighbor),
+      )
+    if (p.stage === 'Büro')
+      return at(place(n, 3.7), 'Lieferanteneingang benutzen', () => {
+        Object.assign(s, { inside: n, x: 400, z: 403.1, a: 0, pitch: -0.09, floor: 0 })
+        p.stage = 'Wohnung'
+      })
+    if (p.stage === 'KarteNord')
+      return at(place(n, 1.15), 'Benachrichtigung einwerfen', () => {
+        api.card(p)
+      })
     if (p.stage === 'Karte' || p.stage === 'Nachbarkarte')
       return at(
         place(n, 1.43),
@@ -158,6 +295,7 @@ export function task(s, api) {
         book(s, p, 'Hand', 'Beleg ' + p.id, 'Rücknahme')
         s.open = null
       })
+    if (p.stage === 'Haus') return at(target, 'Gegensprechanlage', () => api.intercom(p))
     if (p.stage === 'Foto') return scanner(place(2, 4, 11), 'Carport fotografieren', () => api.snap(p))
     if (!h) {
       let drive = ride(n)
@@ -169,6 +307,8 @@ export function task(s, api) {
         api.msg(scan(h, p) + ' · zurücklegen mit G')
         tone(160)
       })
+    if (!p.scanned && p.type === 'Etikett beschädigt')
+      return at(back, 'Nummer manuell eingeben', () => api.manual(p))
     if (!p.scanned)
       return scanner(
         back,
@@ -236,7 +376,40 @@ export function task(s, api) {
         }),
       )
     return at(target, stops[n][1] + ' · klingeln', () => {
-      tone(510, 0.38)
+      tone(440 + (n % 5) * 55, 0.38)
+      if (n > 8) {
+        if (p.type === 'Abholung') {
+          p.stage = 'Rückgabe'
+          api.msg('Retoure angenommen · am Heck sichern')
+          return
+        }
+        if (!p.retry && (n + s.day) % 3 === 0) {
+          p.stage = 'Wahl'
+          api.choice(p)
+          return
+        }
+        if (n >= 45 && n < 57) {
+          p.stage = 'Büro'
+          api.msg('Bitte den Lieferanteneingang rechts benutzen.')
+          return
+        }
+        if (n >= 33 && n < 45) {
+          p.stage = 'Haus'
+          api.intercom(p)
+          return
+        }
+        s.open = n
+        p.stage = 'Signatur'
+        api.msg(
+          [
+            'Ich bin gerade im Homeoffice.',
+            'Einen Moment, ich war im Garten.',
+            'Danke, ich muss gleich los!',
+            'Schön, dass Sie da sind!',
+          ][n % 4],
+        )
+        return
+      }
       p.stage = ['', 'Signatur', 'Carport', 'Nachbar', 'Signatur', 'Ausweis', 'Zahlung', 'Karte'][n]
       if ([2, 3, 7].includes(n))
         api.msg(
@@ -274,6 +447,7 @@ export function task(s, api) {
   }
   let drive = ride(0)
   if (drive) return drive
+  if (v.slide) return at(back, 'Schiebetür schließen', () => (v.slide = false))
   if (s.doors) return close()
   let ret = s.parcels.find((e) => e.stage === 'Rückfahrt')
   if (ret || (s.charges && !s.cashout))

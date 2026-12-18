@@ -100,6 +100,7 @@ for (let [k, x, label] of [
 ])
   button(k, x, ['Left', 'Right'].includes(k) ? 1.298 : 1.188, -1.383, 0.091, 0.077, label)
 const cabin = new T.PointLight(0xffe6af, 0, 2.9)
+cabin.name = 'Kabinenlicht'
 van.add(cabin)
 cabin.position.set(0.03, 2.24, -1.37)
 const signals = []
@@ -125,17 +126,26 @@ rear.m.userData.control = 'KeyN'
 const lines = display(0.192, 1.406, -1.703, 0.48, 0.28, 480, 280)
 lines.m.material.transparent = true
 lines.m.userData.control = 'KeyN'
-for (let [i, c] of ['#ff4a38', '#ffcb2b', '#71efac'].entries()) {
-  let t = lines.ctx
-  t.strokeStyle = c
-  t.lineWidth = 5
-  for (let k of [-1, 1]) {
-    t.beginPath()
-    t.moveTo(240 + k * (191 - i * 34), 260 - i * 50)
-    t.lineTo(240 + k * (157 - i * 34), 210 - i * 50)
-    t.lineTo(240 + k * (127 - i * 34), 210 - i * 50)
-    t.stroke()
+let lastRear = 0
+let previousSteer
+function parking(steer) {
+  if (steer === previousSteer) return
+  previousSteer = steer
+  lines.ctx.clearRect(0, 0, 480, 280)
+  const bend = (i) => steer * i * i * 12
+  for (let [i, c] of ['#ff4a38', '#ffcb2b', '#71efac'].entries()) {
+    let t = lines.ctx
+    t.strokeStyle = c
+    t.lineWidth = 5
+    for (let k of [-1, 1]) {
+      t.beginPath()
+      t.moveTo(240 + bend(i) + k * (191 - i * 34), 260 - i * 50)
+      t.lineTo(240 + bend(i + 1) + k * (157 - i * 34), 210 - i * 50)
+      t.lineTo(240 + bend(i + 1) + k * (127 - i * 34), 210 - i * 50)
+      t.stroke()
+    }
   }
+  lines.m.material.map.needsUpdate = true
 }
 const pane = display(0, 1.674, -1.989, 1.965, 0.74, 840, 320)
 pane.m.material.transparent = true
@@ -278,6 +288,7 @@ export function cockpit(renderer, s, dt) {
   visor.rotation.x = v.visor ? 0 : -1.27
   const reversing = v.reverse || v.camera
   rear.m.visible = lines.m.visible = !!reversing
+  if (reversing) parking(Math.round((v.steer || 0) * 25) / 25)
   screen.m.visible = !reversing
   if (!s.driving) {
     pane.m.visible = false
@@ -303,9 +314,11 @@ export function cockpit(renderer, s, dt) {
     drawMap(screen.ctx, s)
     screen.tex.needsUpdate = true
   }
-  const low = renderer.userDataLow
+  const low = renderer.userDataLow || renderer.adaptive
   const refresh = now - mirrorStamp >= (low ? 145 : 90)
   if (!refresh && !reversing) return
+  if (reversing && now - lastRear < (renderer.adaptive ? 90 : 36)) return
+  if (reversing) lastRear = now
   cam.updateMatrixWorld(true)
   const frustum = new T.Frustum().setFromProjectionMatrix(
     new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),

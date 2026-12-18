@@ -355,3 +355,64 @@ button:focus-visible {
   outline: 3px solid #68edcf;
   outline-offset: 2px;
 }
+article:has(#atlas),
+article:has(#tourMap) {
+  width: min(980px, 96vw);
+  padding: 16px;
+}
+article:has(canvas) h2 {
+  font-size: 23px;
+}
+main.handheld article {
+  max-width: min(415px, 94vw);
+  padding: 20px;
+  border: 12px solid #222f3e;
+  outline: 3px solid #f6bf39;
+  border-radius: 32px;
+  background: #edf5f5;
+  color: #142e42;
+}
+.handheld article small {
+  color: #14756a;
+}
+.handheld h2 {
+  font-size: 19px;
+  border-bottom: 2px solid #c8dce2;
+  padding-bottom: 14px;
+}
+.handheld button {
+  background: #1b445e;
+  color: white;
+  font-size: 15px;
+}
+.handheld .primary {
+  background: #ffc630;
+  color: #102537;
+}
+.handheld .buttons {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+.handheld #answer {
+  color: #166155;
+  font-size: 15px;
+}
+@media (max-height: 650px) {
+  main.home {
+    overflow: auto;
+    align-items: start;
+    padding-block: 20px;
+  }
+  footer {
+    display: none;
+  }
+}
+#iceView {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 46%, transparent 25%, #d1eff847 59%, #ebffffcc 96%);
+  text-align: center;
+  padding-top: 15vh;
+  color: #10273e;
+  text-shadow: 0 0 4px white;
+}

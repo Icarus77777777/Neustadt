@@ -1,5 +1,21 @@
 # Persönliche Auswahl
 
+## Ergänzungen der Version 2
+
+| Bereich | Umfang | Nachweis oder Grenze |
+|---|---|---|
+| Stadt | 144 zusätzliche Häuser, 72 Ziele, Kreisverkehr, Markt, Straßen und Ampeln | Routen und Kreisverkehr rechnerisch geprüft, Stadtbilder in Bilder |
+| Depot | Stapeln, Platzwahl, Spind, Kaffeepause und Schadensannahme | Stapel und Regalwahl in der durchgehenden Nordtour |
+| Fahrzeug | Einzelne Hecktüren, Seitenzugang, Sitz, Handschuhfach, Licht, Scheibenwischer, Parklinien | Chromium prüfte die Hecktüren inklusive Neuladen. Der Cockpittest prüft die Hauptschalter, weitere Funktionen nur teilweise abgenommen |
+| Zustellung | Handscanner, Nachweise, manuelle Eingabe, Zweitversuch, Benachrichtigung, Empfang und Wohnhaus | Stichproben mit vorbereiteten Ständen und zwei durchgehenden Hauszustellungen |
+| Schichten | 11 Varianten, Jahreszeiten, neun Ränge und neun Ausrüstungsoptionen | Auftragsgenerierung und Abrechnung geprüft, keine vollständige Langzeitkarriere |
+| Feierabend | Privatfahrt, Umziehen, Essen, Schlafen | Bis Tag 2 in beiden Browsern |
+| Verkehr und Wetter | 14 Fahrzeuge, 16 Fußgänger, Ampelverstöße, Schnee, Gewitter, Frost | Feste Fahrwege und vereinfachte Wettereffekte |
+
+## Historische Einzelbewertung vor Version 2
+
+Die Tabelle dokumentiert den vorigen Abnahmestand. Der neue Arbeitsstand ergänzt 72 Adressen, begehbare Innenräume, Verkehr, zusätzliche Schichtvarianten, Handscanner-Funktionen und den optionalen Feierabend. Neue Tests in Pruefung/stadt.cjs und Pruefung/nord.cjs.
+
 150 getestet · 71 teilweise · 20 umgesetzt · 125 offen · 70 ausgeschlossen
 
 Die Nachweise in TESTPROTOKOLL-ALT.md stammen aus der Vorgängerversion. PRUEFBERICHT.md beschreibt die aktuelle Stadt. Die Nummer folgt der Reihenfolge im Anhang. „Getestet“ bezeichnet den angegebenen Teil der Abnahme. „Umgesetzt“ beruht auf einer Codeprüfung. „Teilweise“ lässt Teile der Vorgabe offen. Die letzte Spalte nennt eine Prüfung oder grenzt den aktuellen Stand ein.
