@@ -108,6 +108,24 @@ export function depot({ box: B, sign: S, group: G, scene, solid, ink, white, yel
   text(-2, 0.64, 7.06, 2, 0.4, 'Sortierung')
   block(4, 0.57, 7, 3.4, 1.14, 1.47, red)
   text(4, 0.75, 6.25, 2.6, 0.48, 'Retouren')
+  // Break counter and wardrobe, placed behind the employee entrance.
+  block(-19.42,1.05,10.3,1.21,2.1,1.35,ink)
+  box(-18.78,1.48,10.3,.12,.76,1.04,steel)
+  S(scene,-18.68,1.62,10.3,.86,.27,'KAFFEE','#5a3826','#fff',Math.PI/2)
+  box(-18.63,1.19,10.3,.36,.15,.18,white,cyl)
+  block(-16.65,.43,12.4,4,.86,1.37,steel)
+  box(-16.65,.91,12.4,4.21,.14,1.58,0xb67c48)
+  for(let x of [-18,-16.5,-15]){
+    box(x,1.09,12.3,.15,.22,.15,white,cyl)
+    block(x,.31,13.89,.77,.62,.77,red)
+  }
+  block(12,1.04,8,7.5,2.08,.24,steel)
+  box(12,2.24,8,7.7,.32,.44,yellow)
+  text(12,1.65,7.85,4.24,.49,'Schadensannahme')
+  for(let x of [10.3,12.2,14.4]){
+    block(x,.5,7.43,1.33,1,.84,0xbd8757)
+    box(x,1.02,7.43,.16,.03,.87,0xffd69a)
+  }
   const cages = []
   for (let x of [-7, -5, 1, 3, 5, 7]) {
     const dolly = G(scene, x, 0, 12)

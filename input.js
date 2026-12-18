@@ -1,4 +1,9 @@
 export const names = {
+  Digit1: 'Handscanner-Menü',
+  Digit5: 'Scheibe freikratzen',
+  Digit4: 'Spind oder Kaffeeautomat',
+  Digit3: 'Zweiten Karton stapeln',
+  Digit2: 'Fahrzeug bedienen',
   KeyW: 'Vorwärts / Gas',
   KeyS: 'Zurück / Bremse',
   KeyA: 'Links',

@@ -1,7 +1,7 @@
 import { approach } from './footway.js'
 import { cockpit, focus, caption, frameFocus } from './cockpit.js'
 import * as T from './three.js'
-import { scene, cam, update, light, detail, aimLabel } from './world.js'
+import { sun, scene, cam, update, light, detail, aimLabel } from './world.js'
 import { current, pending, hand, addr, stops } from './tour.js'
 import { clock, label } from './scanner.js'
 import { pretty } from './input.js'
@@ -17,6 +17,9 @@ try {
 }
 export function resize(cfg) {
   detail(cfg.low)
+  renderer.shadowMap.enabled = sun.castShadow = !!cfg.shadows
+  renderer.shadowMap.type = T.PCFShadowMap
+  renderer.shadowMap.autoUpdate = false
   renderer.userDataLow = cfg.low
   renderer.setPixelRatio(cfg.low ? 0.6 : Math.min(devicePixelRatio, 1.5))
   renderer.setSize(innerWidth, innerHeight)
@@ -29,7 +32,8 @@ export function render(s, dt, home, sign) {
   update(s, dt, home, sign)
   let v = s.v
   light.visible = !!v.light
-  cockpit(renderer, s, dt)
+  if (!s.commute) cockpit(renderer, s, dt)
+  renderer.shadowMap.needsUpdate = !!sun.castShadow
   renderer.render(scene, cam)
 }
 function html(id, str) {
@@ -40,6 +44,10 @@ function html(id, str) {
   }
 }
 export function hud(s, a, ready, sign, cfg, fps) {
+  if (fps > 0) {
+    if (fps < 26) renderer.adaptive = true
+    if (fps > 44) renderer.adaptive = false
+  }
   let p = current(s) || pending(s),
     h = hand(s),
     v = s.v,
@@ -59,17 +67,26 @@ export function hud(s, a, ready, sign, cfg, fps) {
   )
   html(
     'target',
-    '<small>' +
-      (s.phase < 5
-        ? 'Depot Nord'
-        : pending(s) && !current(s)
-          ? 'Packstation 01'
-          : p
-            ? 'Zustellung'
-            : 'Rückfahrt') +
-      '</small><br>' +
-      (p ? addr(p) + ' · ' + p.type : 'Depot Nord'),
+    s.commute
+      ? '<small>Heimfahrt · ' + Math.round(Math.abs(v.s) * 3.6) + ' km/h</small><br>Kastanienring 2'
+      : s.flat
+        ? '<small>Feierabend</small><br>Zu Hause'
+        : s.inside
+          ? s.inside >= 45
+            ? '<small>Sonnenallee</small><br>Empfang'
+            : '<small>Kastanienring</small><br>' + (s.floor ? s.floor + '. OG' : 'Erdgeschoss')
+          : '<small>' +
+            (s.phase < 5
+              ? 'Depot Nord'
+              : pending(s) && !current(s)
+                ? 'Packstation 01'
+                : p
+                  ? 'Zustellung'
+                  : 'Rückfahrt') +
+            '</small><br>' +
+            (p ? addr(p) + ' · ' + p.type : 'Depot Nord'),
   )
+  $('iceView').hidden = !(s.frost && dr && !s.commute)
   const beam = s.scanner && h && !sign && a.text.startsWith('Barcode') && aimLabel(s)
   $('laser').hidden = !beam
   if (beam)
@@ -106,7 +123,7 @@ export function hud(s, a, ready, sign, cfg, fps) {
       : '',
   )
   $('dot').hidden = !!dr && !document.pointerLockElement
-  const k = dr ? focus() : null
+  const k = dr && !s.commute ? focus() : null
   frameFocus(k)
   html(
     'prompt',
